@@ -55,14 +55,30 @@ def save(man, name):
     tm.export(f"stl/{name}.stl")
     return tm
 
-# ---------------- servo (MG90S / SG90 class) ----------------
+# ---------------- servo ----------------
 # Mounted on its side: shaft axis = tangential (+y in leg frame), long body axis vertical,
 # shaft near the top end. Tabs rest on the +y face of the tower plate.
-SV = dict(L=22.8, W=12.4, tab_span=32.4, hole_span=27.8, shaft_from_end=5.9)
-PLATE_Y1 = -13.5        # +y face of tower plate (tab seat)
+# tab_to_horn: tab underside -> top of output spline (where the horn seats). The arm's
+# underside sits at y = 0, so the plate face is placed at y = -tab_to_horn and the leg
+# plane (P["d"]) and all kinematics stay the same whichever servo is fitted.
+SERVOS = {
+    # original design values
+    "MG90S": dict(L=22.8, W=12.4, tab_span=32.4, hole_span=27.8, shaft_from_end=5.9, tab_to_horn=13.5),
+    # TowerPro MG92B (Adafruit 2307), 2026-10-19. ESTIMATES until measured with calipers:
+    # published figures disagree (body 22.0/22.6/22.8, over tabs 35/36, 20 vs 25 spline).
+    # L, W from TowerPro "22.8x12x31"; tab_span from TowerPro "A 35"; hole_span assumes holes
+    # 2.5 mm in from the tab ends; tab_to_horn assumes the extra 2.5 mm of height vs the
+    # MG90S is split evenly above/below the tabs. 00_fit_test_servo_seat checks all three.
+    "MG92B": dict(L=22.8, W=12.0, tab_span=35.0, hole_span=30.0, shaft_from_end=5.9, tab_to_horn=14.75),
+}
+SERVO = "MG92B"
+SV = SERVOS[SERVO]
+PLATE_Y1 = -SV["tab_to_horn"]   # +y face of tower plate (tab seat)
 PLATE_Y0 = PLATE_Y1 - 4.0
+HOLE_SLOT = 0.0                 # extra screw-hole length along z (fit test uses a slot)
 
-def tower_leg():
+def tower_leg(hole_slot=None):
+    hole_slot = HOLE_SLOT if hole_slot is None else hole_slot
     x0, x1 = P["rs"] - 12, P["rs"] + 12
     top = P["hs"] + SV["shaft_from_end"]           # body top
     bot = top - SV["L"]
@@ -75,10 +91,16 @@ def tower_leg():
     win = box(P["rs"] - SV["W"]/2 - TOL, P["rs"] + SV["W"]/2 + TOL, PLATE_Y0 - 20, PLATE_Y1 + 10,
               bot - TOL, top + TOL)
     t = t - win
-    for zz in (zc - SV["hole_span"]/2, zc + SV["hole_span"]/2):
-        t = t - cyl_y(0.85, PLATE_Y0 - 1, PLATE_Y1 + 1, x=P["rs"], z=zz, seg=24)
-    # wire slot at bottom of window so the servo lead can pass
-    t = t - box(P["rs"] - 3, P["rs"] + 3, PLATE_Y0 - 20, PLATE_Y1 + 10, bot - 6, bot)
+    for sgn in (-1, 1):
+        z_in, z_out = zc + sgn * (SV["hole_span"] / 2 - hole_slot / 2), zc + sgn * (SV["hole_span"] / 2 + hole_slot / 2)
+        hole = cyl_y(0.85, PLATE_Y0 - 1, PLATE_Y1 + 1, x=P["rs"], z=z_in, seg=24)
+        if hole_slot > 0:
+            hole = M.batch_hull([hole, cyl_y(0.85, PLATE_Y0 - 1, PLATE_Y1 + 1, x=P["rs"], z=z_out, seg=24)])
+        t = t - hole
+    # wire slot below the window so the servo lead can pass. It stays behind the plate
+    # (y < PLATE_Y0): the lead leaves the case below the tabs, and cutting the slot through
+    # the plate left the lower tab-screw hole with no plastic around it (BBD1 bug, 2026-10-13).
+    t = t - box(P["rs"] - 3, P["rs"] + 3, PLATE_Y0 - 20, PLATE_Y0, bot - 6, bot)
     return t
 
 def rot_leg(man, phi):
@@ -90,7 +112,8 @@ def base():
     keep = cyl_z(78.0, -0.5, 60, seg=192)
     for phi in P["legs"]:
         b = b + (rot_leg(tower_leg(), phi) ^ keep)
-    # XIAO ESP32-S3 pocket at azimuth 270 (USB facing outward)
+    # controller pocket at azimuth 270 (USB facing outward). Sized for the XIAO ESP32-S3
+    # (21 x 17.5); the QT Py ESP32-S3 (21.8 x 17.8) also fits the 18.8 x 23.5 opening.
     xiao = box(-9.4 - 2, 9.4 + 2, -48, -24, 0, 5) - box(-9.4, 9.4, -46.5, -23, 1.2, 6)
     xiao = xiao - box(-5, 5, -50, -45, 2.0, 6)          # USB-C opening
     b = b + xiao
@@ -211,8 +234,29 @@ def tower():
     return t
 
 def fit_test():
-    # just the servo seat + an arm/link hinge sample: print this first (10 min)
-    t = tower_leg().translate([-P["rs"], 0, 0]) + box(-14, 14, -33, -4, 0, 2.0)
+    """Servo seat to print first (~15 min). For the MG92B it also measures the three
+    estimated numbers before the base is printed:
+      - screw holes are slotted (hole_span 28.0-32.0 mm) so the tabs always screw down;
+        note where in the slots the screws land.
+      - horn-height datum: a stepped fin beside the servo, steps at tab_to_horn 13.5 /
+        14.75 / 16.0 mm (1 / 2 / 3 notches). The step flush with the top of the output
+        spline is the real tab_to_horn. The middle step is the design value.
+      - the wire slot is behind the plate (bug fix), check the lead passes.
+    """
+    t = tower_leg(hole_slot=2.0 if SERVO != "MG90S" else 0.0).translate([-P["rs"], 0, 0])
+    t = t + box(-14, 14, -33, -4, 0, 2.0)
+    # datum fin rising in +y from the plate face, beside the window (x = +8 .. +11)
+    steps = [13.5, 14.75, 16.0]
+    zc = P["hs"] + SV["shaft_from_end"] - SV["L"] / 2
+    for k, ttoh in enumerate(steps):
+        y_top = PLATE_Y1 + ttoh                     # horn-seat plane for this step
+        z0, z1 = zc + 4 - 6 * k, zc + 10 - 6 * k     # each step a 6 mm band, top step highest
+        fin = box(8.0, 11.0, PLATE_Y1 - 0.01, y_top, z0, z1)
+        for n in range(k + 1):                       # 1/2/3 notches on the step face
+            fin = fin - box(8.6 + 0.9 * n, 9.1 + 0.9 * n, y_top - 0.6, y_top + 0.1, z0 - 0.1, z1 + 0.1)
+        t = t + fin
+    # support rib under the fin back to the foot so it prints without supports
+    t = t + box(8.0, 11.0, PLATE_Y1 - 0.01, PLATE_Y1 + 13.5, 0, zc + 4 - 12)
     return t
 
 if __name__ == "__main__":
@@ -233,6 +277,6 @@ if __name__ == "__main__":
         report[k] = dict(watertight=bool(tm.is_watertight), extent=[round(e, 1) for e in ext],
                          vol_cm3=round(tm.volume / 1000, 1))
         print(k, report[k])
-    json.dump(dict(P=P, Z0=Z0, STEM_LEN=STEM_LEN, PLAT_UNDER=PLAT_UNDER, PLAT_T=PLAT_T, SEA_Z=SEA_Z,
+    json.dump(dict(SERVO=SERVO, SV=SV, P=P, Z0=Z0, STEM_LEN=STEM_LEN, PLAT_UNDER=PLAT_UNDER, PLAT_T=PLAT_T, SEA_Z=SEA_Z,
                    PLATE_Y1=PLATE_Y1, ROD_END=ROD_END), open("assembly.json", "w"), indent=1)
     print("Z0", Z0, "stem", STEM_LEN)

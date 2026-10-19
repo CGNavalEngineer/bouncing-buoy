@@ -43,14 +43,29 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 
 ## Open items (as of 2026-10-14, after work Claude)
 - Order parts per the refreshed `PARTS_LIST.md` (Adafruit $128.10 + Amazon $30.06 checked today; bolts, M2 screws, caps, perfboard, filament still unpriced).
-- Print `00_fit_test_servo_seat` with the real servo (the parts list switched from MG90S to MG92B, whose tab and hole spacing is unverified), then build and calibrate BBD1.
-- BBD1 base bug: the lower tab-screw hole sits inside the wire slot, leaving no plastic around it. Fixed in the BBD2 tower, not yet in the BBD1 base (`cad.py`, `tower_leg`).
+- MG92B (ordered 2026-10-19): `cad.py` now builds for the MG92B, but its servo numbers are estimates. Print `00_fit_test_servo_seat` from a fresh `python3 cad.py` run (the STLs committed in this repo are still the old MG90S ones), fit a real MG92B, then set `SERVOS["MG92B"]` from caliper measurements and re-run before printing `01_base`. Then build and calibrate BBD1.
+- BBD1 base bug (lower tab-screw hole inside the wire slot): fixed in `cad.py` `tower_leg` on 2026-10-19 (slot now stays behind the plate). Same fix is already in the BBD2 tower.
 - Rod ends: measure the Amazon parts on arrival (ball width, head dia, centre to thread end, thread depth, real swivel with spacers). Then update the CAD rod-end size (currently assumes ball width 5.4, head dia 8.5), add the 2.5 mm spacers, and fix the rod cut length (~34 mm estimate).
 - BBD2 mounting side: confirm in `BBD2_assembly.3dm` that servo bodies point away from their pair-mate and the rod end bolts to the body side of the arm (see `BBD2_LINKAGE.md` section 4). Re-run the Rhino interference check at extreme poses, not only neutral.
 - BBD2: fit-test print, firmware (6-leg rotary IK is not written; flip sign on mirrored servos, clamp angles since the MG92B has no stops), QT Py ESP32-S3 pin map.
 
 ## Log
 Newest first.
+
+### 2026-10-19 - work Claude (branch `work/rod-ends`, MG92B rework)
+**Changed:** `cad.py`, `assembly.json`, this file. STLs in the repo were NOT regenerated (the web uploader here cannot carry binary files): run `python3 cad.py` to get the MG92B `00_fit_test_servo_seat.stl` and `01_base.stl`. All other parts come out byte-identical to the committed ones.
+
+**Decided and why:**
+- Andy ordered 7 x MG92B. `cad.py` gets a `SERVOS` table (MG90S = original values, MG92B = new) and `SERVO = "MG92B"`. New parameter `tab_to_horn` (tab underside to top of spline) sets the tower plate face at `y = -tab_to_horn`, so the horn plane, leg plane `d`, shaft at r64 h40 and every kinematic number stay the same. Only the base towers and the fit test change.
+- MG92B values are estimates: published figures disagree (body 22.0/22.6/22.8, over tabs 35/36, 20 vs 25 spline). Used L 22.8, W 12.0, tab_span 35.0, hole_span 30.0 (holes 2.5 mm in from tab ends), shaft_from_end 5.9, tab_to_horn 14.75 (extra 2.5 mm height vs MG90S split evenly).
+- Fit test now measures the three guesses: tab-screw holes slotted for 28-32 mm spacing; a stepped datum fin beside the servo at tab_to_horn 13.5 / 14.75 / 16.0 (1/2/3 notches); wire slot behind the plate (bug fix).
+- Base bug fixed: wire slot limited to y < PLATE_Y0, so the lower screw hole keeps plastic around it (checked: solid 0.9-3 mm either side of the hole).
+- Checked: an MG92B-sized body + tabs placed in each of the three base towers overlaps the base by 0 mm3.
+- QT Py ESP32-S3 (21.8 x 17.8) fits the existing XIAO pocket (18.8 x 23.5 opening); comment updated, geometry unchanged.
+
+**Still open:** caliper numbers for the MG92B (body L/W, over-tabs length, hole spacing, tab thickness, tab_to_horn, shaft_from_end, horn shape and spline count). The arm's horn recess is still sized for the MG90S single-arm horn; check it against the MG92B horn before printing `02_arm_x3`. A separate standalone gauge (`mg92b_fit_gauge.py`) was sent to Andy in chat; the cad.py fit test supersedes it.
+
+**Needs home Claude / Andy:** the BBD2 tower in `bbd2_lib.py` (home) needs the same MG92B seat values once measured; keep the shaft at r64 h38. Re-check the servo-to-servo gap inside each pair with the real body.
 
 ### 2026-10-14 - work Claude (branch `work/rod-ends`)
 **Changed:** rewrote `PARTS_LIST.md`; added `BBD2_LINKAGE.md`, `bbd2_linkage_check.py`, `bbd2_linkage_mockup.html`; updated this file's read-first list, file layout and open items. No CAD, firmware or geometry changes.
