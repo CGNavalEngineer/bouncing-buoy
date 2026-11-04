@@ -40,12 +40,26 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 3. Tell Andy to ask home Claude to read the repo. Home Claude can only read it through Andy's browser, so keep the log entry self-contained.
 
 ## Open items (as of 2026-10-14)
-- Print `00_fit_test_servo_seat` with the real servo (the parts list switched from MG90S to MG92B, whose tab and hole spacing is unverified), then build and calibrate BBD1.
-- BBD1 base bug: the lower tab-screw hole sits inside the wire slot, leaving no plastic around it. Fixed in the BBD2 tower, not yet in the BBD1 base (`cad.py`, `tower_leg`).
+- Print `00_fit_test_servo_seat` with the real servo (the parts list switched from MG90S to MG92B, whose tab and hole spacing is unverified), then build and calibrate BBD1. [2026-11-04: printed, MG92B fits, see log.]
+- BBD1 base bug: the lower tab-screw hole sits inside the wire slot, leaving no plastic around it. Fixed in the BBD2 tower, not yet in the BBD1 base (`cad.py`, `tower_leg`). [2026-11-04: fixed in BBD1 `cad.py`, see log.]
 - BBD2: fit-test print, firmware (6-leg rotary IK is not written), QT Py ESP32-S3 pin map, real rod-end dimensions (CAD assumes ball width 5.4, head dia 8.5).
 
 ## Log
 Newest first.
+
+### 2026-11-04 - home Claude
+
+Fit-tested the BBD1 servo seat with real MG92B servos and pushed the fix (commit 880dd84, flat names).
+
+Changed: `cad.py` - the wire slot now sits off-centre (`SLOT_X0`/`SLOT_X1`), so the lower tab-screw hole has plastic around it (the bug in Open items above). New `FL_GAP` parameter sets the clear width between the stiffening flanges (13.6 mm for now). `00_fit_test_servo_seat.stl` and `01_base.stl` were regenerated; the other 7 STLs are unchanged.
+
+Fit result (printed, first fix): the 13.0 x 23.4 mm window is fine for the MG92B (12 mm wide, 22.6 mm tall, 2 mm tabs). Tab/hole spacing 32.4 / 27.8 mm matches. Top and bottom screw holes line up. Also printed so far: buoy hull/stem (`07`) and tower (`08`).
+
+Decided: the flanges should grip the servo. 13.6 mm was sized from the window, not the servo, so it is too loose. Target about 12.4 mm. Not changed or printed yet.
+
+Open: this fix is in the BBD1 `tower_leg` only. The BBD2 base comes from `bbd2_lib.py`, which is not in this repo, so the flange change still has to be made there. Full review, gaps and recommended order are in `BBD_PROJECT_REVIEW_2026-11-04.md`. Next: bench-test the 6 servos on the QT Py, fix `FL_GAP` in the BBD2 source, write the 6-leg firmware.
+
+Needed from Andy or work Claude: confirm `BBD2_DESIGN.md` is the final BBD2 geometry; get `bbd2_lib.py` (`~/Documents/BBD2`) into the repo; measure tab underside to body bottom and tab top to horn seat on the MG92B.
 
 ### 2026-10-14 - home Claude
 Created this repo from the Claude project: docs, BBD1 CAD/firmware/streamer, BBD2 concept scripts, the viewer, and the 9 STLs. No design changes.
