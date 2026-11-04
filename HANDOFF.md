@@ -31,7 +31,7 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 | `BBD2_LINKAGE.md`, `bbd2_linkage_check.py`, `bbd2_linkage_mockup.html` | repo root for now (added 2026-10-14; `organize.sh` does not move them yet) |
 | `bbd2_cad.py`, `bbd2_assembly.json`, `BBD2_CAD.md` | repo root, next to `cad.py` (`bbd2_cad.py` imports it). Added 2026-10-19 |
 | `BBD_PROJECT_REVIEW_2026-11-04.md` | repo root (home Claude, 2026-11-04) |
-| `bbd2_bench.ino`, `BBD2_BENCH_TEST.md` | sketch goes in a folder `bbd2_bench/` (Arduino needs the folder name to match); test sheet at repo root |
+| `bbd2_bench.ino`, `BBD2_BENCH_TEST.md`, `BBD2_BENCH_WIRING.html` | sketch goes in a folder `bbd2_bench/` (Arduino needs the folder name to match); test sheet and wiring sheet at repo root |
 | `three.min.js`, `OrbitControls.js` | `lib/` |
 | `index.html`, `fetch_buoy.py`, `VIEWER_README.md`, `PROJECT_BRIEF.md`, `MILESTONES.md`, `LICENSE` | repo root |
 
@@ -58,6 +58,9 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 
 ## Log
 Newest first.
+
+### 2026-11-04 (night) - work Claude: bench wiring sheet
+**Added:** `BBD2_BENCH_WIRING.html`, a standalone page (open in a browser): full top-view wiring diagram, every connection in a table, servo-plug and capacitor-polarity close-ups, 8 build steps for the perfboard (six headers SIG / +5 V / GND with one empty row between, bare-wire buses on the underside, both caps across the buses at the power end), multimeter checks before power, power-up and power-down order, troubleshooting. Linked from `BBD2_BENCH_TEST.md`. Rules it enforces: QT Py on USB only, supply feeds only the servos, QT Py GND tied to the GND bus. Caveat: QT Py pad positions in the drawing are from memory of Adafruit's layout; wire by the silkscreen labels.
 
 ### 2026-11-04 (evening) - work Claude: servo bench-test sketch
 **Added:** `bbd2_bench.ino` (interactive Serial Monitor tester for up to six MG92B on the QT Py ESP32-S3: select, centre, set pulse, nudge, slow sweep, all-six load test, brownout report on boot; nothing moves until a servo is attached; pulses clamped 500-2500 us) and `BBD2_BENCH_TEST.md` (setup, wiring, steps, results table). Pin map A0, A1, A2, A3, TX, RX = legs at 70, 110, 190, 230, 310, 350 deg (sides +1/-1 alternating, as in `bbd2_assembly.json`); the firmware will reuse it. Checked for C++ syntax against stub headers only: the cloud sandbox could not install arduino-cli, so the first real compile is Andy's. Needs the esp32 board package and the ESP32Servo library.

@@ -16,7 +16,7 @@ Purpose: before printing the base or writing the 6-leg firmware, prove on the be
    - Board: **Adafruit QT Py ESP32-S3 No PSRAM**.
    - USB CDC On Boot: **Enabled**.
    - Library: **ESP32Servo** by Kevin Harrington.
-2. Wiring:
+2. Wiring (full diagram, connection table, build steps and checks: **`BBD2_BENCH_WIRING.html`**, open it in a browser):
    - Servo power comes from the 5 V 10 A supply through the perfboard rails, with the 2200 µF and 1000 µF capacitors across the rails.
    - QT Py GND goes to the rail GND.
    - The QT Py itself runs from USB. **Never connect the +5 V rail to the QT Py.**

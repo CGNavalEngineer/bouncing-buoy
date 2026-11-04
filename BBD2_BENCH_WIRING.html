@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- BBD2 bench wiring sheet (work Claude, 2026-11-04). Open in a browser; fonts load from Google Fonts if online. -->
+<title>BBD2 Bench Wiring</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: bench sheet. Header strip, the big wiring drawing, then the wire table, build steps, checks and power order. */
+:root{
+  --bg:#eef1f0; --panel:#f8faf9; --ink:#14242c; --muted:#56666d; --line:#c9d2d1;
+  --board:#2f6b4f; --board-hole:#244f3b; --pin:#c9a227; --plastic:#1d2124;
+  --v5:#d0342c; --gnd:#1b1b1b; --sig:#e8820e; --brown:#7a4a2a; --usb:#5b6b7a;
+  --warn:#c23b2f; --ok:#2f8a57; --accent:#d4622a; --cap:#2d4f8a; --capstripe:#e9eef5;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --body:"Barlow",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f171b; --panel:#162127; --ink:#e3ebec; --muted:#9aabb1; --line:#2b3b42;
+  --board:#2f6b4f; --board-hole:#1f4636; --pin:#d9b23a; --plastic:#0b0d0e;
+  --v5:#ff5a4f; --gnd:#d8dde0; --sig:#ff9a2e; --brown:#b07a52; --usb:#8fa1b3;
+  --warn:#ff6b5e; --ok:#5cc489; --accent:#f08a50; --cap:#5a82c8; --capstripe:#e9eef5; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171b; --panel:#162127; --ink:#e3ebec; --muted:#9aabb1; --line:#2b3b42;
+  --board:#2f6b4f; --board-hole:#1f4636; --pin:#d9b23a; --plastic:#0b0d0e;
+  --v5:#ff5a4f; --gnd:#d8dde0; --sig:#ff9a2e; --brown:#b07a52; --usb:#8fa1b3;
+  --warn:#ff6b5e; --ok:#5cc489; --accent:#f08a50; --cap:#5a82c8; --capstripe:#e9eef5; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px 24px;border-bottom:1.5px solid var(--ink);padding-bottom:10px}
+h1{font-family:var(--display);font-weight:600;font-size:2.2rem;line-height:1;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:6px 0 0;max-width:64ch}
+.stamp{font-family:var(--mono);font-size:.72rem;color:var(--muted);text-align:right;line-height:1.6}
+h2{font-family:var(--display);font-weight:600;font-size:1.45rem;letter-spacing:.02em;text-transform:uppercase;margin:0}
+section{display:flex;flex-direction:column;gap:12px;min-width:0}
+p{margin:0;max-width:72ch}
+.warnbox{border:2px solid var(--warn);border-radius:4px;padding:12px 16px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.warnbox strong{color:var(--warn)}
+.drawing{background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow-x:auto}
+.drawing svg{display:block;width:100%;min-width:860px;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:.88rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{display:inline-block;width:26px;height:0;border-top:4px solid}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card h3{font-family:var(--display);font-weight:600;font-size:1.15rem;margin:0;letter-spacing:.02em}
+.card svg{display:block;width:100%;height:auto;max-width:420px}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.95rem}
+th{font-family:var(--mono);font-weight:500;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+td.mono,code{font-family:var(--mono);font-size:.88em}
+.chip{display:inline-block;font-family:var(--mono);font-size:.75rem;padding:1px 7px;border-radius:2px;color:#fff;white-space:nowrap}
+.c-v{background:var(--v5)} .c-g{background:#1b1b1b} .c-s{background:var(--sig)} .c-b{background:var(--brown)}
+ol.steps{margin:0;padding-left:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:14px}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:2.4rem minmax(0,1fr);gap:4px 12px}
+ol.steps>li::before{content:counter(s);font-family:var(--display);font-weight:600;font-size:1.5rem;line-height:1.1;color:var(--accent)}
+ol.steps>li>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+ol.steps b{font-weight:600}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+ul li{max-width:70ch}
+.muted{color:var(--muted)}
+.checks li::marker{content:"☐  "}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1>BBD2 Bench Wiring</h1>
+    <p class="sub">How to wire the QT Py ESP32-S3, the perfboard, the 5 V 10 A supply and up to six MG92B servos for <code>bbd2_bench.ino</code>. Everything here is for the bench test. The servos sit loose on the table with horns on and nothing attached.</p>
+  </div>
+  <div class="stamp">CGNavalEngineer/bouncing-buoy · main<br>BBD2_BENCH_TEST.md · 2026-11-04</div>
+</header>
+
+<div class="warnbox">
+  <p><strong>Two rules that protect your laptop and the board:</strong></p>
+  <ul>
+    <li>The QT Py is powered <b>only</b> by the USB-C cable to your laptop. The 5 V supply powers <b>only</b> the servos. Never connect the perfboard's +5 V to the QT Py's <code>5V</code> or <code>3V</code> pad.</li>
+    <li>The QT Py's <code>GND</code> pad <b>must</b> be wired to the perfboard's GND. Without a shared ground the servos can't read the signal.</li>
+  </ul>
+</div>
+
+<section>
+  <h2>The whole circuit</h2>
+  <p class="muted">Top view. Solid lines are insulated wires on top of the board. Dashed lines are bare wire or solder on the underside of the perfboard. Pad positions on the QT Py follow Adafruit's layout as drawn here; <b>always go by the labels printed on your board</b>.</p>
+  <div class="drawing">
+  <svg viewBox="0 0 1100 770" role="img" aria-label="Wiring diagram: the 5 V supply feeds a jack adapter whose plus and minus screw terminals run to two bus wires on the perfboard; six three-pin headers sit across the buses; two capacitors bridge the buses; six orange signal wires and one black ground wire run from the QT Py to the perfboard; the QT Py is powered by USB from a laptop.">
+    <defs>
+      <pattern id="holes" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="var(--board)"/><circle cx="5" cy="5" r="1.6" fill="var(--board-hole)"/></pattern>
+    </defs>
+    <g font-family="Barlow, system-ui, sans-serif" fill="var(--ink)" font-size="14">
+
+      <!-- ===== Supply and jack adapter ===== -->
+      <rect x="880" y="22" width="200" height="86" rx="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="980" y="54" text-anchor="middle" font-weight="600">5 V 10 A power supply</text>
+      <text x="980" y="74" text-anchor="middle" font-size="12.5" fill="var(--muted)">Adafruit 658 · plug into the wall LAST</text>
+      <text x="980" y="94" text-anchor="middle" font-size="12.5" fill="var(--muted)">2.1 mm barrel plug</text>
+      <path d="M880 66 H812" stroke="var(--plastic)" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <rect x="788" y="56" width="26" height="20" rx="3" fill="var(--plastic)"/>
+      <rect x="632" y="40" width="156" height="58" rx="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="710" y="62" text-anchor="middle" font-weight="600" font-size="13">Jack → screw terminal</text>
+      <text x="710" y="80" text-anchor="middle" font-size="12" fill="var(--muted)">Adafruit 368</text>
+      <!-- terminals -->
+      <rect x="664" y="98" width="30" height="22" fill="var(--plastic)"/><circle cx="679" cy="109" r="6" fill="var(--pin)"/>
+      <rect x="726" y="98" width="30" height="22" fill="var(--plastic)"/><circle cx="741" cy="109" r="6" fill="var(--pin)"/>
+      <text x="679" y="137" text-anchor="middle" font-weight="600" fill="var(--v5)">+</text>
+      <text x="741" y="137" text-anchor="middle" font-weight="600">−</text>
+
+      <!-- supply wires to buses (topside, insulated) -->
+      <path d="M679 120 V150 H470 V178" stroke="var(--v5)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+      <path d="M741 120 V160 H510 V178" stroke="var(--gnd)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+      <text x="575" y="144" text-anchor="middle" font-size="12.5" fill="var(--v5)">red, 20–22 AWG: + → +5 V bus</text>
+      <text x="625" y="178" text-anchor="middle" font-size="12.5">black: − → GND bus</text>
+
+      <!-- ===== Perfboard ===== -->
+      <rect x="380" y="150" width="200" height="490" rx="4" fill="url(#holes)" stroke="var(--board-hole)" stroke-width="2"/>
+      <text x="480" y="662" text-anchor="middle" font-size="13" fill="var(--muted)">Perfboard ~30 × 40 mm (top view)</text>
+
+      <!-- underside buses (dashed) -->
+      <path d="M470 178 V552" stroke="var(--v5)" stroke-width="3" stroke-dasharray="7 5" fill="none"/>
+      <path d="M510 178 V600" stroke="var(--gnd)" stroke-width="3" stroke-dasharray="7 5" fill="none"/>
+      <text x="470" y="572" text-anchor="middle" font-size="11.5" fill="var(--v5)" font-family="JetBrains Mono, monospace">+5V bus</text>
+      <text x="532" y="616" text-anchor="middle" font-size="11.5" font-family="JetBrains Mono, monospace">GND bus</text>
+
+      <!-- capacitors straddling the buses -->
+      <g>
+        <circle cx="490" cy="196" r="17" fill="var(--cap)" stroke="var(--ink)" stroke-width="1"/>
+        <path d="M498 181 A17 17 0 0 1 498 211 Z" fill="var(--capstripe)"/>
+        <text x="481" y="201" text-anchor="middle" font-size="12" fill="#fff" font-weight="600">+</text>
+        <circle cx="490" cy="236" r="13" fill="var(--cap)" stroke="var(--ink)" stroke-width="1"/>
+        <path d="M497 225 A13 13 0 0 1 497 247 Z" fill="var(--capstripe)"/>
+        <text x="482" y="240" text-anchor="middle" font-size="11" fill="#fff" font-weight="600">+</text>
+      </g>
+      <path d="M582 196 H600" stroke="var(--muted)" stroke-width="1"/><path d="M582 236 H600" stroke="var(--muted)" stroke-width="1"/>
+      <text x="604" y="192" font-size="12.5">2200 µF 10 V</text>
+      <text x="604" y="207" font-size="11.5" fill="var(--muted)">stripe (−) on GND bus</text>
+      <text x="604" y="240" font-size="12.5">1000 µF 10 V</text>
+      <text x="604" y="255" font-size="11.5" fill="var(--muted)">stripe (−) on GND bus</text>
+
+      <!-- column labels -->
+      <g font-family="JetBrains Mono, monospace" font-size="11.5" text-anchor="middle">
+        <text x="430" y="276" fill="var(--sig)">SIG</text><text x="470" y="276" fill="var(--v5)">+5V</text><text x="510" y="276">GND</text>
+      </g>
+
+      <!-- six headers: rows 295..570 step 55 -->
+      <g id="hdrs">
+        <g><rect x="416" y="286" width="108" height="18" rx="2" fill="var(--plastic)"/><circle cx="430" cy="295" r="5" fill="var(--pin)"/><circle cx="470" cy="295" r="5" fill="var(--pin)"/><circle cx="510" cy="295" r="5" fill="var(--pin)"/></g>
+        <g><rect x="416" y="341" width="108" height="18" rx="2" fill="var(--plastic)"/><circle cx="430" cy="350" r="5" fill="var(--pin)"/><circle cx="470" cy="350" r="5" fill="var(--pin)"/><circle cx="510" cy="350" r="5" fill="var(--pin)"/></g>
+        <g><rect x="416" y="396" width="108" height="18" rx="2" fill="var(--plastic)"/><circle cx="430" cy="405" r="5" fill="var(--pin)"/><circle cx="470" cy="405" r="5" fill="var(--pin)"/><circle cx="510" cy="405" r="5" fill="var(--pin)"/></g>
+        <g><rect x="416" y="451" width="108" height="18" rx="2" fill="var(--plastic)"/><circle cx="430" cy="460" r="5" fill="var(--pin)"/><circle cx="470" cy="460" r="5" fill="var(--pin)"/><circle cx="510" cy="460" r="5" fill="var(--pin)"/></g>
+        <g><rect x="416" y="506" width="108" height="18" rx="2" fill="var(--plastic)"/><circle cx="430" cy="515" r="5" fill="var(--pin)"/><circle cx="470" cy="515" r="5" fill="var(--pin)"/><circle cx="510" cy="515" r="5" fill="var(--pin)"/></g>
+        <g><rect x="416" y="561" width="108" height="18" rx="2" fill="var(--plastic)"/><circle cx="430" cy="570" r="5" fill="var(--pin)"/><circle cx="470" cy="570" r="5" fill="var(--pin)"/><circle cx="510" cy="570" r="5" fill="var(--pin)"/></g>
+      </g>
+      <!-- header numbers on the board -->
+      <g font-family="JetBrains Mono, monospace" font-size="12" fill="#fff" text-anchor="end">
+        <text x="408" y="299">H1</text><text x="408" y="354">H2</text><text x="408" y="409">H3</text><text x="408" y="464">H4</text><text x="408" y="519">H5</text><text x="408" y="574">H6</text>
+      </g>
+
+      <!-- ===== Servo cables to the right ===== -->
+      <g stroke-width="2.5" fill="none">
+        <path d="M524 291 H760" stroke="var(--sig)"/><path d="M524 295 H760" stroke="var(--v5)"/><path d="M524 299 H760" stroke="var(--brown)"/>
+        <path d="M524 346 H760" stroke="var(--sig)"/><path d="M524 350 H760" stroke="var(--v5)"/><path d="M524 354 H760" stroke="var(--brown)"/>
+        <path d="M524 401 H760" stroke="var(--sig)"/><path d="M524 405 H760" stroke="var(--v5)"/><path d="M524 409 H760" stroke="var(--brown)"/>
+        <path d="M524 456 H760" stroke="var(--sig)"/><path d="M524 460 H760" stroke="var(--v5)"/><path d="M524 464 H760" stroke="var(--brown)"/>
+        <path d="M524 511 H760" stroke="var(--sig)"/><path d="M524 515 H760" stroke="var(--v5)"/><path d="M524 519 H760" stroke="var(--brown)"/>
+        <path d="M524 566 H760" stroke="var(--sig)"/><path d="M524 570 H760" stroke="var(--v5)"/><path d="M524 574 H760" stroke="var(--brown)"/>
+      </g>
+      <!-- servo bodies -->
+      <g>
+        <rect x="760" y="282" width="64" height="26" rx="3" fill="var(--plastic)"/><circle cx="812" cy="295" r="5" fill="#e9e9e9"/>
+        <rect x="760" y="337" width="64" height="26" rx="3" fill="var(--plastic)"/><circle cx="812" cy="350" r="5" fill="#e9e9e9"/>
+        <rect x="760" y="392" width="64" height="26" rx="3" fill="var(--plastic)"/><circle cx="812" cy="405" r="5" fill="#e9e9e9"/>
+        <rect x="760" y="447" width="64" height="26" rx="3" fill="var(--plastic)"/><circle cx="812" cy="460" r="5" fill="#e9e9e9"/>
+        <rect x="760" y="502" width="64" height="26" rx="3" fill="var(--plastic)"/><circle cx="812" cy="515" r="5" fill="#e9e9e9"/>
+        <rect x="760" y="557" width="64" height="26" rx="3" fill="var(--plastic)"/><circle cx="812" cy="570" r="5" fill="#e9e9e9"/>
+      </g>
+      <g font-size="13.5">
+        <text x="836" y="299">Servo 1 · leg 70°</text>
+        <text x="836" y="354">Servo 2 · leg 110° (mirrored)</text>
+        <text x="836" y="409">Servo 3 · leg 190°</text>
+        <text x="836" y="464">Servo 4 · leg 230° (mirrored)</text>
+        <text x="836" y="519">Servo 5 · leg 310°</text>
+        <text x="836" y="574">Servo 6 · leg 350° (mirrored)</text>
+      </g>
+      <text x="640" y="276" text-anchor="middle" font-size="12" fill="var(--muted)">plug: orange over SIG, brown over GND</text>
+
+      <!-- ===== QT Py (USB-C at the bottom) ===== -->
+      <rect x="60" y="300" width="170" height="250" rx="10" fill="var(--plastic)" stroke="var(--ink)" stroke-width="1"/>
+      <text x="145" y="420" text-anchor="middle" fill="#fff" font-weight="600" font-size="15">QT Py</text>
+      <text x="145" y="438" text-anchor="middle" fill="#cfd6da" font-size="12">ESP32-S3</text>
+      <text x="145" y="454" text-anchor="middle" fill="#cfd6da" font-size="11">(USB-C at the bottom)</text>
+      <rect x="125" y="540" width="40" height="18" rx="4" fill="#9aa3ad"/>
+      <!-- right column pads (facing the board): TX SCL SDA A3 A2 A1 A0 -->
+      <g font-family="JetBrains Mono, monospace" font-size="11.5" fill="#fff">
+        <circle cx="215" cy="325" r="6" fill="var(--pin)"/><text x="200" y="329" text-anchor="end">TX</text>
+        <circle cx="215" cy="355" r="6" fill="var(--pin)"/><text x="200" y="359" text-anchor="end" fill="#8d979c">SCL</text>
+        <circle cx="215" cy="385" r="6" fill="var(--pin)"/><text x="200" y="389" text-anchor="end" fill="#8d979c">SDA</text>
+        <circle cx="215" cy="415" r="6" fill="var(--pin)"/><text x="200" y="419" text-anchor="end">A3</text>
+        <circle cx="215" cy="445" r="6" fill="var(--pin)"/><text x="200" y="449" text-anchor="end">A2</text>
+        <circle cx="215" cy="475" r="6" fill="var(--pin)"/><text x="200" y="479" text-anchor="end">A1</text>
+        <circle cx="215" cy="505" r="6" fill="var(--pin)"/><text x="200" y="509" text-anchor="end">A0</text>
+        <!-- left column: RX SCK MI MO 3V GND 5V -->
+        <circle cx="75" cy="325" r="6" fill="var(--pin)"/><text x="90" y="329">RX</text>
+        <circle cx="75" cy="355" r="6" fill="var(--pin)"/><text x="90" y="359" fill="#8d979c">SCK</text>
+        <circle cx="75" cy="385" r="6" fill="var(--pin)"/><text x="90" y="389" fill="#8d979c">MI</text>
+        <circle cx="75" cy="415" r="6" fill="var(--pin)"/><text x="90" y="419" fill="#8d979c">MO</text>
+        <circle cx="75" cy="445" r="6" fill="var(--pin)"/><text x="90" y="449" fill="#8d979c">3V</text>
+        <circle cx="75" cy="475" r="6" fill="var(--pin)"/><text x="90" y="479">GND</text>
+        <circle cx="75" cy="505" r="6" fill="var(--pin)"/><text x="90" y="509" fill="#8d979c">5V</text>
+      </g>
+      <!-- do-not-connect marks -->
+      <g stroke="var(--warn)" stroke-width="3">
+        <path d="M30 498 l14 14 M44 498 l-14 14"/><path d="M30 438 l14 14 M44 438 l-14 14"/>
+      </g>
+      <text x="22" y="530" font-size="12" fill="var(--warn)" font-weight="600">5V, 3V: leave empty</text>
+
+      <!-- ===== Signal wires (orange, insulated, topside) ===== -->
+      <g stroke="var(--sig)" stroke-width="3" fill="none" stroke-linejoin="round">
+        <path d="M221 505 H260 V295 H425"/>      <!-- A0 -> H1 -->
+        <path d="M221 475 H278 V350 H425"/>      <!-- A1 -> H2 -->
+        <path d="M221 445 H296 V405 H425"/>      <!-- A2 -> H3 -->
+        <path d="M221 415 H314 V460 H425"/>      <!-- A3 -> H4 -->
+        <path d="M221 325 H332 V515 H425"/>      <!-- TX -> H5 -->
+        <path d="M69 325 H44 V282 H350 V570 H425"/>  <!-- RX -> H6, around the top -->
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="11" fill="var(--sig)">
+        <text x="372" y="290">A0</text><text x="372" y="345">A1</text><text x="372" y="400">A2</text>
+        <text x="372" y="455">A3</text><text x="372" y="510">TX</text><text x="372" y="565">RX</text>
+      </g>
+      <!-- ground wire from QT Py GND to GND bus bottom -->
+      <path d="M69 475 H36 V628 H510 V600" stroke="var(--gnd)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+      <text x="250" y="622" font-size="12.5">black: QT Py GND → GND bus (required)</text>
+
+      <!-- USB-C to laptop -->
+      <path d="M145 558 V700" stroke="var(--usb)" stroke-width="6" fill="none"/>
+      <rect x="40" y="700" width="210" height="44" rx="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="145" y="720" text-anchor="middle" font-weight="600" font-size="13">Laptop USB</text>
+      <text x="145" y="736" text-anchor="middle" font-size="11.5" fill="var(--muted)">powers the QT Py + Serial Monitor</text>
+      <text x="160" y="690" font-size="12" fill="var(--muted)">USB-C data cable</text>
+    </g>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="border-color:var(--v5)"></i>+5 V from the supply</span>
+    <span><i class="sw" style="border-color:var(--gnd)"></i>Ground</span>
+    <span><i class="sw" style="border-color:var(--sig)"></i>Servo signal</span>
+    <span><i class="sw" style="border-color:var(--brown)"></i>Servo brown lead (ground)</span>
+    <span><i class="sw" style="border-top-style:dashed;border-color:var(--ink)"></i>Underside of perfboard</span>
+  </div>
+</section>
+
+<section>
+  <h2>Every connection</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>From</th><th>To</th><th>Wire</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td>Jack adapter <b>+</b> terminal</td><td>Top end of the +5 V bus</td><td><span class="chip c-v">red</span></td><td>Screw down the bare end; solder the other end to the bus wire on the underside</td></tr>
+      <tr><td>Jack adapter <b>−</b> terminal</td><td>Top end of the GND bus</td><td><span class="chip c-g">black</span></td><td>Same as above</td></tr>
+      <tr><td>2200 µF capacitor</td><td>Across the +5 V and GND buses</td><td class="muted">legs</td><td>Long leg (+) to the +5 V bus, striped leg (−) to the GND bus</td></tr>
+      <tr><td>1000 µF capacitor</td><td>Across the +5 V and GND buses</td><td class="muted">legs</td><td>Same polarity as above</td></tr>
+      <tr><td>Each header H1–H6, middle pin</td><td>+5 V bus</td><td class="muted">solder</td><td>Underside: solder the pin to the bare bus wire</td></tr>
+      <tr><td>Each header H1–H6, outer pin on the bus side</td><td>GND bus</td><td class="muted">solder</td><td>Underside: solder the pin to the bare bus wire</td></tr>
+      <tr><td>QT Py <code>A0</code></td><td>H1 SIG pin</td><td><span class="chip c-s">orange</span></td><td rowspan="6">Solder a short insulated wire to the QT Py pad (or a header pin on it) and to the <b>underside</b> of the SIG pin. The SIG pin must not touch either bus.</td></tr>
+      <tr><td>QT Py <code>A1</code></td><td>H2 SIG pin</td><td><span class="chip c-s">orange</span></td></tr>
+      <tr><td>QT Py <code>A2</code></td><td>H3 SIG pin</td><td><span class="chip c-s">orange</span></td></tr>
+      <tr><td>QT Py <code>A3</code></td><td>H4 SIG pin</td><td><span class="chip c-s">orange</span></td></tr>
+      <tr><td>QT Py <code>TX</code></td><td>H5 SIG pin</td><td><span class="chip c-s">orange</span></td></tr>
+      <tr><td>QT Py <code>RX</code></td><td>H6 SIG pin</td><td><span class="chip c-s">orange</span></td></tr>
+      <tr><td>QT Py <code>GND</code></td><td>GND bus</td><td><span class="chip c-g">black</span></td><td>Required: this is the shared ground</td></tr>
+      <tr><td>QT Py <code>5V</code>, <code>3V</code></td><td><b>Nothing</b></td><td class="muted">—</td><td>Leave empty for the bench test</td></tr>
+      <tr><td>QT Py USB-C</td><td>Laptop</td><td class="muted">USB-C data cable</td><td>Powers the board and carries the Serial Monitor</td></tr>
+      <tr><td>Servo n plug</td><td>Header Hn</td><td><span class="chip c-s">orange</span> <span class="chip c-v">red</span> <span class="chip c-b">brown</span></td><td>Orange over SIG, red over the middle pin, brown over GND</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <h3>Servo plug and header, side by side</h3>
+    <svg viewBox="0 0 400 170" role="img" aria-label="The servo plug's three wires, orange, red and brown, line up with the header's SIG, plus 5 V and GND pins.">
+      <g font-family="Barlow, system-ui, sans-serif" font-size="13" fill="var(--ink)">
+        <rect x="120" y="20" width="150" height="40" rx="3" fill="var(--plastic)"/>
+        <path d="M150 20 V0" stroke="var(--sig)" stroke-width="4"/><path d="M195 20 V0" stroke="var(--v5)" stroke-width="4"/><path d="M240 20 V0" stroke="var(--brown)" stroke-width="4"/>
+        <text x="282" y="45" fill="var(--muted)">servo plug</text>
+        <rect x="120" y="100" width="150" height="22" rx="2" fill="var(--plastic)"/>
+        <path d="M150 122 V82 M195 122 V82 M240 122 V82" stroke="var(--pin)" stroke-width="5"/>
+        <text x="282" y="116" fill="var(--muted)">header</text>
+        <g font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">
+          <text x="150" y="145" fill="var(--sig)">SIG</text><text x="195" y="145" fill="var(--v5)">+5V</text><text x="240" y="145">GND</text>
+          <text x="150" y="162" fill="var(--muted)">orange</text><text x="195" y="162" fill="var(--muted)">red</text><text x="240" y="162" fill="var(--muted)">brown</text>
+        </g>
+        <path d="M150 64 V78 M195 64 V78 M240 64 V78" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 3"/>
+      </g>
+    </svg>
+    <p>The red wire is always in the middle, so a plug turned the wrong way round puts brown on SIG and orange on GND. That doesn't damage anything, but the servo won't move. Check the orange-over-SIG rule on every plug.</p>
+  </div>
+  <div class="card">
+    <h3>Capacitor polarity</h3>
+    <svg viewBox="0 0 400 170" role="img" aria-label="Electrolytic capacitor: the stripe and the shorter leg are negative and go to the GND bus; the longer leg is positive and goes to the plus 5 V bus.">
+      <g font-family="Barlow, system-ui, sans-serif" font-size="13" fill="var(--ink)">
+        <rect x="150" y="14" width="80" height="96" rx="10" fill="var(--cap)"/>
+        <rect x="204" y="14" width="26" height="96" fill="var(--capstripe)"/>
+        <text x="217" y="58" text-anchor="middle" font-weight="600" fill="#1b1b1b">−</text>
+        <text x="217" y="78" text-anchor="middle" font-weight="600" fill="#1b1b1b">−</text>
+        <path d="M172 110 V160" stroke="var(--pin)" stroke-width="4"/>
+        <path d="M212 110 V140" stroke="var(--pin)" stroke-width="4"/>
+        <text x="122" y="152" text-anchor="end" fill="var(--v5)" font-weight="600">long leg (+)</text>
+        <text x="122" y="168" text-anchor="end" font-size="12" fill="var(--muted)">→ +5 V bus</text>
+        <text x="244" y="140" fill="var(--ink)" font-weight="600">short leg (−)</text>
+        <text x="244" y="156" font-size="12" fill="var(--muted)">→ GND bus</text>
+        <text x="244" y="40" font-size="12" fill="var(--muted)">stripe marks −</text>
+      </g>
+    </svg>
+    <p>Electrolytic capacitors fitted backwards can bulge or pop when power is applied. Check both before you plug the supply in. The 10 V rating is fine on a 5 V rail.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Before you start</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Parts</h3>
+      <ul>
+        <li>Adafruit QT Py ESP32-S3 (5426)</li>
+        <li>5 V 10 A supply (658) and the 2.1 mm jack-to-screw-terminal adapter (368)</li>
+        <li>Perfboard, about 30 × 40 mm</li>
+        <li>Six 3-pin male headers (break them off a 0.1" strip)</li>
+        <li>Capacitors: 2200 µF and 1000 µF, 10 V or more</li>
+        <li>Hookup wire: red and black 20–22 AWG for power, thinner wire in any colour for signals (orange is easiest to follow), plus a short length of bare solid wire for the two buses</li>
+        <li>USB-C <b>data</b> cable (some cables only charge)</li>
+        <li>1 to 6 MG92B servos, horns fitted, nothing attached to the horns</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Tools</h3>
+      <ul>
+        <li>Soldering iron and solder</li>
+        <li>Wire strippers, flush cutters</li>
+        <li>Small flat screwdriver for the jack adapter</li>
+        <li>Multimeter (continuity beep and DC volts)</li>
+        <li>Laptop with the Arduino IDE set up as in <code>BBD2_BENCH_TEST.md</code></li>
+      </ul>
+      <p class="muted">You can bench-test one servo first on a breadboard with jumper wires, using the same connections. Do the six-servo load test on the soldered perfboard; breadboard rails aren't rated for several amps.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Build it</h2>
+  <ol class="steps">
+    <li><div><b>Plan the headers on the perfboard.</b>
+      <p>Lay six 3-pin headers in a column with <b>one empty row between each</b>. Servo plugs are about 4 mm thick, so they need the gap to sit side by side. Every header has its pins in the same order across the board: SIG, +5 V, GND. That lines all the middle pins up in one column and all the GND pins in the next. Leave a few rows free at the top for the capacitors and power wires.</p></div></li>
+    <li><div><b>Solder the headers.</b>
+      <p>Push the short ends through from the top and solder each pin on the underside. Keep the solder on its own pad; no blobs joining neighbours yet.</p></div></li>
+    <li><div><b>Make the two buses on the underside.</b>
+      <ul>
+        <li><b>+5 V bus:</b> lay a bare solid wire along the column of middle pins and solder it to each of the six middle pins.</li>
+        <li><b>GND bus:</b> do the same along the column of GND pins.</li>
+        <li>The two buses are only one hole apart (2.54 mm). Keep them straight and check by eye that no solder bridges them.</li>
+        <li>The SIG pins stay unconnected to both buses.</li>
+      </ul></div></li>
+    <li><div><b>Fit the two capacitors at the top end.</b>
+      <p>Long leg (+) into the +5 V bus column, striped short leg (−) into the GND bus column, bending the legs to reach. Solder each leg to its bus. Both capacitors sit across the same two buses, close to where the power comes in.</p></div></li>
+    <li><div><b>Add the power wires.</b>
+      <ul>
+        <li>Solder about 10 cm of red wire to the top of the +5 V bus and 10 cm of black wire to the top of the GND bus.</li>
+        <li>Strip about 6 mm on the other ends.</li>
+        <li>Screw red into the adapter's <b>+</b> terminal and black into <b>−</b>. Tug each one to check it's held.</li>
+        <li>Don't plug the supply in yet.</li>
+      </ul></div></li>
+    <li><div><b>Wire the six signals.</b>
+      <p>For each servo, solder an insulated wire from the QT Py pad to the underside of that header's SIG pin. If your QT Py has header pins soldered on, solder to the pins or use female jumper ends on the QT Py side; the perfboard end is still soldered, because the servo plug sits on top of the SIG pin.</p>
+      <ul>
+        <li><code>A0</code> → H1 · <code>A1</code> → H2 · <code>A2</code> → H3 · <code>A3</code> → H4 · <code>TX</code> → H5 · <code>RX</code> → H6</li>
+        <li>Label the perfboard H1 to H6 with a marker. The firmware relies on this order.</li>
+      </ul></div></li>
+    <li><div><b>Wire the shared ground.</b>
+      <p>Solder a black wire from the QT Py's <code>GND</code> pad to the GND bus. Any point on the bus works; the bottom end keeps it away from the power wires. <b>Leave the <code>5V</code> and <code>3V</code> pads empty.</b></p></div></li>
+    <li><div><b>Plug in the servos.</b>
+      <p>Servo 1 on H1, servo 2 on H2, and so on: orange over SIG, brown over GND. For the first session one servo on H1 is enough.</p></div></li>
+  </ol>
+</section>
+
+<section>
+  <h2>Check before power</h2>
+  <div class="card">
+    <p>Do these with the supply <b>unplugged</b> and the USB cable <b>unplugged</b>:</p>
+    <ul class="checks">
+      <li>Continuity between the +5 V bus and the GND bus: <b>no beep</b>. A beep means a short; find it before going on. Capacitors can give a short chirp while they charge from the meter, then go quiet. That's normal.</li>
+      <li>Continuity from each SIG pin to its QT Py pad: <b>beep</b>. From each SIG pin to either bus: <b>no beep</b>.</li>
+      <li>Continuity from the QT Py <code>GND</code> pad to the GND bus: <b>beep</b>.</li>
+      <li>Continuity from the QT Py <code>5V</code> pad to the +5 V bus: <b>no beep</b>.</li>
+      <li>Both capacitors' stripes face the GND bus.</li>
+      <li>Every servo plug has orange over SIG.</li>
+    </ul>
+    <p>Then plug in <b>only the supply</b> (servos unplugged) and measure DC volts between the +5 V bus and the GND bus: about 5.0–5.2 V, positive with the red probe on +5 V. Unplug the supply again.</p>
+  </div>
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <h3>Power-up order</h3>
+    <ol class="steps">
+      <li><div><p>USB-C from the laptop to the QT Py. Upload <code>bbd2_bench.ino</code> and open the Serial Monitor (115200, Newline).</p></div></li>
+      <li><div><p>Plug the 5 V supply into the jack adapter, then into the wall.</p></div></li>
+      <li><div><p>Nothing moves yet. Type <code>?</code> and follow <code>BBD2_BENCH_TEST.md</code>.</p></div></li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>Power-down order</h3>
+    <ol class="steps">
+      <li><div><p>Type <code>x</code> so the servos stop receiving pulses.</p></div></li>
+      <li><div><p>Unplug the 5 V supply.</p></div></li>
+      <li><div><p>Unplug the USB cable.</p></div></li>
+    </ol>
+    <p class="muted">Only plug or unplug servos with the supply off.</p>
+  </div>
+</section>
+
+<section>
+  <h2>If something's wrong</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>What you see</th><th>Likely cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Serial Monitor shows nothing</td><td>Charge-only cable, wrong port, or USB CDC On Boot disabled</td><td>Use a data cable; pick the QT Py's port; Tools → USB CDC On Boot → Enabled; press the reset button</td></tr>
+      <tr><td>Servo doesn't move at all</td><td>Plug reversed, supply not on, no shared ground, or wrong pad</td><td>Orange over SIG; check 5 V at the header; check the QT Py GND wire; check continuity from the pad</td></tr>
+      <tr><td>Servo twitches, buzzes or moves erratically</td><td>3.3 V signal too weak for the MG92B, or a long or noisy signal wire</td><td>Shorten the wire; if it continues, add a 74AHCT125 level shifter (Adafruit 1787) between the QT Py and the SIG pins</td></tr>
+      <tr><td>Board resets or reports BROWNOUT during <code>m</code></td><td>Servo current reaching the QT Py's supply</td><td>Confirm nothing connects to the QT Py <code>5V</code> pad; check both capacitors; use thicker power wires</td></tr>
+      <tr><td>Servo strains or buzzes at the end of a sweep</td><td>Pulse beyond its travel</td><td>Bring <code>l</code> / <code>h</code> back 50–100 µs and note the safe limits</td></tr>
+      <tr><td>Capacitor warm or bulging</td><td>Fitted backwards</td><td>Unplug the supply at once and replace it the right way round</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+</div>
+
+</html>
