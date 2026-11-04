@@ -55,12 +55,15 @@ def save(man, name):
     tm.export(f"stl/{name}.stl")
     return tm
 
-# ---------------- servo (MG90S / SG90 class) ----------------
+# ---------------- servo (MG90S / SG90 class; MG92B fit-checked 2026-11-02) ----------------
 # Mounted on its side: shaft axis = tangential (+y in leg frame), long body axis vertical,
 # shaft near the top end. Tabs rest on the +y face of the tower plate.
 SV = dict(L=22.8, W=12.4, tab_span=32.4, hole_span=27.8, shaft_from_end=5.9)
 PLATE_Y1 = -13.5        # +y face of tower plate (tab seat)
 PLATE_Y0 = PLATE_Y1 - 4.0
+FL_GAP = 13.6           # clear width between the stiffening flanges (window is 13.0, servo body ~12.2)
+# Wire slot sits off-centre (+x side) so the lower tab-screw hole keeps plastic around it.
+SLOT_X0, SLOT_X1 = 2.2, SV["W"] / 2 + TOL   # offsets from the shaft line; flush with window wall
 
 def tower_leg():
     x0, x1 = P["rs"] - 12, P["rs"] + 12
@@ -68,8 +71,9 @@ def tower_leg():
     bot = top - SV["L"]
     zc = (top + bot) / 2
     plate = box(x0, x1, PLATE_Y0, PLATE_Y1, 0, 54)
-    fl1 = box(x0, x0 + 3, PLATE_Y0 - 13, PLATE_Y1, 0, 54)
-    fl2 = box(x1 - 3, x1, PLATE_Y0 - 13, PLATE_Y1, 0, 54)
+    ft = (x1 - x0 - FL_GAP) / 2                       # flange thickness; inner faces FL_GAP apart
+    fl1 = box(x0, x0 + ft, PLATE_Y0 - 13, PLATE_Y1, 0, 54)
+    fl2 = box(x1 - ft, x1, PLATE_Y0 - 13, PLATE_Y1, 0, 54)
     foot = box(x0, x1, PLATE_Y0 - 13, PLATE_Y1 + 6, 0, 3)   # wide foot for stiffness
     t = plate + fl1 + fl2 + foot
     win = box(P["rs"] - SV["W"]/2 - TOL, P["rs"] + SV["W"]/2 + TOL, PLATE_Y0 - 20, PLATE_Y1 + 10,
@@ -77,8 +81,8 @@ def tower_leg():
     t = t - win
     for zz in (zc - SV["hole_span"]/2, zc + SV["hole_span"]/2):
         t = t - cyl_y(0.85, PLATE_Y0 - 1, PLATE_Y1 + 1, x=P["rs"], z=zz, seg=24)
-    # wire slot at bottom of window so the servo lead can pass
-    t = t - box(P["rs"] - 3, P["rs"] + 3, PLATE_Y0 - 20, PLATE_Y1 + 10, bot - 6, bot)
+    # wire slot at bottom of window so the servo lead can pass (offset clear of the lower screw hole)
+    t = t - box(P["rs"] + SLOT_X0, P["rs"] + SLOT_X1, PLATE_Y0 - 20, PLATE_Y1 + 10, bot - 6, bot)
     return t
 
 def rot_leg(man, phi):
