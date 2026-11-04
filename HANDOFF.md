@@ -31,6 +31,7 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 | `BBD2_LINKAGE.md`, `bbd2_linkage_check.py`, `bbd2_linkage_mockup.html` | repo root for now (added 2026-10-14; `organize.sh` does not move them yet) |
 | `bbd2_cad.py`, `bbd2_assembly.json`, `BBD2_CAD.md` | repo root, next to `cad.py` (`bbd2_cad.py` imports it). Added 2026-10-19 |
 | `BBD_PROJECT_REVIEW_2026-11-04.md` | repo root (home Claude, 2026-11-04) |
+| `bbd2_bench.ino`, `BBD2_BENCH_TEST.md` | sketch goes in a folder `bbd2_bench/` (Arduino needs the folder name to match); test sheet at repo root |
 | `three.min.js`, `OrbitControls.js` | `lib/` |
 | `index.html`, `fetch_buoy.py`, `VIEWER_README.md`, `PROJECT_BRIEF.md`, `MILESTONES.md`, `LICENSE` | repo root |
 
@@ -47,7 +48,7 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 
 ## Open items (as of 2026-11-04, after the merge)
 - **One branch from now on: `main`.** `work/rod-ends` (work Claude's BBD2 CAD, linkage and parts work) was merged into `main` on 2026-11-04 and is retired. Both Claudes start from `main`, commit to `main` (or a short-lived branch merged the same day), and log here.
-- **Bench-test the servos (no printing):** sweep sketch on the QT Py with the 10 A supply and caps. Confirms pin names, pulse range, mirrored direction and current. Work Claude to write the sketch.
+- **Bench-test the servos (no printing):** `bbd2_bench.ino` + `BBD2_BENCH_TEST.md` (written 2026-11-04). Fill in the results table and commit it; the firmware needs the centre pulse, pulse per degree, safe limits and whether a level shifter is needed.
 - **One MG92B number left:** `tab_to_horn` = underside of the mounting tabs to the top of the output spline (where the horn sits), currently a 14.75 mm estimate. Measure it with calipers, or print `bbd2_00_fit_test_servo_seat` (now with 12.4 mm flanges) and read it off the stepped datum. Nice to have: tab underside to the bottom of the case (for the clearance check). Put the value in `SERVOS["MG92B"]` in `cad.py`, run `python3 bbd2_cad.py --check`, then print `bbd2_01_base`.
 - Check the arm's horn recess against an MG92B horn before printing `bbd2_02_arm_x6`.
 - Rod ends: measure one, cut 6 rods (~34 mm), set each to 62.27 mm on `bbd2_09_rod_gauge`.
@@ -57,6 +58,9 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 
 ## Log
 Newest first.
+
+### 2026-11-04 (evening) - work Claude: servo bench-test sketch
+**Added:** `bbd2_bench.ino` (interactive Serial Monitor tester for up to six MG92B on the QT Py ESP32-S3: select, centre, set pulse, nudge, slow sweep, all-six load test, brownout report on boot; nothing moves until a servo is attached; pulses clamped 500-2500 us) and `BBD2_BENCH_TEST.md` (setup, wiring, steps, results table). Pin map A0, A1, A2, A3, TX, RX = legs at 70, 110, 190, 230, 310, 350 deg (sides +1/-1 alternating, as in `bbd2_assembly.json`); the firmware will reuse it. Checked for C++ syntax against stub headers only: the cloud sandbox could not install arduino-cli, so the first real compile is Andy's. Needs the esp32 board package and the ESP32Servo library.
 
 ### 2026-11-04 (later) - work Claude: merged `work/rod-ends` into `main`
 **Why:** home Claude worked from `main` and could not see `work/rod-ends` (BBD2 CAD, linkage analysis, parts list), and `work/rod-ends` still had MG92B guesses that Andy's fit test disproved. Andy OK'd merging onto `main` and working only there.
