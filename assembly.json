@@ -1,4 +1,13 @@
 {
+ "SERVO": "MG92B",
+ "SV": {
+  "L": 22.8,
+  "W": 12.4,
+  "tab_span": 32.4,
+  "hole_span": 27.8,
+  "shaft_from_end": 5.9,
+  "tab_to_horn": 14.75
+ },
  "P": {
   "a": 32.0,
   "L": 60.0,
@@ -17,6 +26,6 @@
  "PLAT_UNDER": 8.0,
  "PLAT_T": 4.0,
  "SEA_Z": 150.0,
- "PLATE_Y1": -13.5,
+ "PLATE_Y1": -14.75,
  "ROD_END": 13.0
 }

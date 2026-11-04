@@ -2,6 +2,8 @@
 
 Written so another Claude (or person) can pick the project up cold. Home Claude, 2026-11-04. Sources: the local `bouncing-buoy` folder (last changed Oct 21), the Claude Project docs, the open Rhino file `BBD2 Concept.3dm`, this repo (3 commits, last one the 2026-10-14 handoff), and the fit-test work done on 2026-11-02/03. Read `HANDOFF.md` first for how the repo is shared; its log has a matching entry for this work.
 
+> **Update, 2026-11-04 (work Claude, same day):** this review was written from `main` only. The `work/rod-ends` branch already had the BBD2 CAD (`bbd2_cad.py`, every BBD2 part, a motion clearance check, see `BBD2_CAD.md`) and has now been merged into `main`. "BBD2 modelled in Rhino only / no STLs", "two conflicting geometries" and the stale-doc items are resolved there; the flange gap is now 12.4. Still open: `tab_to_horn` on the MG92B, the bench test, firmware, stand-alone power.
+
 Repo files are flat (see the table in `HANDOFF.md`), so the paths below use the flat names: `cad.py` is `BBD1/cad.py` after `organize.sh`.
 
 ## What the project is

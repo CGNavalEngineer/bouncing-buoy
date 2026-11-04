@@ -55,13 +55,26 @@ def save(man, name):
     tm.export(f"stl/{name}.stl")
     return tm
 
-# ---------------- servo (MG90S / SG90 class; MG92B fit-checked 2026-11-02) ----------------
+# ---------------- servo ----------------
 # Mounted on its side: shaft axis = tangential (+y in leg frame), long body axis vertical,
 # shaft near the top end. Tabs rest on the +y face of the tower plate.
-SV = dict(L=22.8, W=12.4, tab_span=32.4, hole_span=27.8, shaft_from_end=5.9)
-PLATE_Y1 = -13.5        # +y face of tower plate (tab seat)
+# L and W set the window (window = L/W + 2*TOL). tab_to_horn = tab underside -> top of the
+# output spline; the plate face sits at y = -tab_to_horn so the horn seats at y = 0 and the
+# leg plane and kinematics do not change with the servo.
+SERVOS = {
+    "MG90S": dict(L=22.8, W=12.4, tab_span=32.4, hole_span=27.8, shaft_from_end=5.9, tab_to_horn=13.5),
+    # TowerPro MG92B (Adafruit 2307). Fit-checked 2026-11-02/03 in the MG90S seat (home Claude):
+    # the 13.0 x 23.4 window fits (body measured 12.0 x 22.6, tabs 2.0 thick) and the 32.4 / 27.8
+    # tab / hole spacing matches. Not yet measured: tab_to_horn (14.75 is an estimate: the MG92B
+    # is ~2.5 mm taller than the MG90S) and shaft_from_end (MG90S value).
+    "MG92B": dict(L=22.8, W=12.4, tab_span=32.4, hole_span=27.8, shaft_from_end=5.9, tab_to_horn=14.75),
+}
+SERVO = "MG92B"
+SV = SERVOS[SERVO]
+PLATE_Y1 = -SV["tab_to_horn"]   # +y face of tower plate (tab seat)
 PLATE_Y0 = PLATE_Y1 - 4.0
-FL_GAP = 13.6           # clear width between the stiffening flanges (window is 13.0, servo body ~12.2)
+FL_GAP = 12.4           # clear width between the stiffening flanges: snug on the 12.0 mm MG92B body
+                        # (home Claude 2026-11-04 target; was 13.6, originally 18)
 # Wire slot sits off-centre (+x side) so the lower tab-screw hole keeps plastic around it.
 SLOT_X0, SLOT_X1 = 2.2, SV["W"] / 2 + TOL   # offsets from the shaft line; flush with window wall
 
@@ -94,7 +107,8 @@ def base():
     keep = cyl_z(78.0, -0.5, 60, seg=192)
     for phi in P["legs"]:
         b = b + (rot_leg(tower_leg(), phi) ^ keep)
-    # XIAO ESP32-S3 pocket at azimuth 270 (USB facing outward)
+    # controller pocket at azimuth 270 (USB facing outward). Sized for the XIAO ESP32-S3
+    # (21 x 17.5); the QT Py ESP32-S3 (21.8 x 17.8) also fits the 18.8 x 23.5 opening.
     xiao = box(-9.4 - 2, 9.4 + 2, -48, -24, 0, 5) - box(-9.4, 9.4, -46.5, -23, 1.2, 6)
     xiao = xiao - box(-5, 5, -50, -45, 2.0, 6)          # USB-C opening
     b = b + xiao
@@ -237,6 +251,6 @@ if __name__ == "__main__":
         report[k] = dict(watertight=bool(tm.is_watertight), extent=[round(e, 1) for e in ext],
                          vol_cm3=round(tm.volume / 1000, 1))
         print(k, report[k])
-    json.dump(dict(P=P, Z0=Z0, STEM_LEN=STEM_LEN, PLAT_UNDER=PLAT_UNDER, PLAT_T=PLAT_T, SEA_Z=SEA_Z,
+    json.dump(dict(SERVO=SERVO, SV=SV, P=P, Z0=Z0, STEM_LEN=STEM_LEN, PLAT_UNDER=PLAT_UNDER, PLAT_T=PLAT_T, SEA_Z=SEA_Z,
                    PLATE_Y1=PLATE_Y1, ROD_END=ROD_END), open("assembly.json", "w"), indent=1)
     print("Z0", Z0, "stem", STEM_LEN)

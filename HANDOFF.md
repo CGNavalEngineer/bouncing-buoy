@@ -11,8 +11,11 @@ Andy is the courier. He tells each side to look at the repo; neither Claude sees
 1. `PROJECT_BRIEF.md` - goal, parts of the project, next steps.
 2. `MILESTONES.md` - where BBD1 and BBD2 stand.
 3. `BBD2_DESIGN.md` - the newest design notes (2026-10-13). Where it conflicts with `BBD2_NOTES.md` (older concept), `BBD2_DESIGN.md` wins.
-4. `PARTS_LIST.md` - current buy list.
-5. The log at the bottom of this file.
+4. `BBD2_LINKAGE.md` - rod-end swivel, joint stack, mounting side and clearance (2026-10-14). Adds to `BBD2_DESIGN.md`.
+4b. `BBD2_CAD.md` - **the BBD2 build source from 2026-10-19** (`bbd2_cad.py`): layout changes (shaft r66, rod 62.27), parts, fasteners, motion check.
+4c. `BBD_PROJECT_REVIEW_2026-11-04.md` - home Claude's cold-start review (written before the merge; see its update note).
+5. `PARTS_LIST.md` - current buy list.
+6. The log at the bottom of this file.
 
 ## File layout
 Files were uploaded flat (the web uploader cannot create folders). Run `bash organize.sh` once after cloning to restore the folder layout the docs describe (`BBD1/`, `BBD2_concept/`, `lib/`, `claude/`). If you are only browsing on GitHub, the names are self-explanatory:
@@ -25,6 +28,9 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 | `BBD1_README.md` | `BBD1/README.md` |
 | `stewart.py`, `search.py`, `BBD2_NOTES.md` | `BBD2_concept/` (`BBD2_NOTES.md` becomes `NOTES.md`) |
 | `BBD2_DESIGN.md`, `PARTS_LIST.md` | `claude/` |
+| `BBD2_LINKAGE.md`, `bbd2_linkage_check.py`, `bbd2_linkage_mockup.html` | repo root for now (added 2026-10-14; `organize.sh` does not move them yet) |
+| `bbd2_cad.py`, `bbd2_assembly.json`, `BBD2_CAD.md` | repo root, next to `cad.py` (`bbd2_cad.py` imports it). Added 2026-10-19 |
+| `BBD_PROJECT_REVIEW_2026-11-04.md` | repo root (home Claude, 2026-11-04) |
 | `three.min.js`, `OrbitControls.js` | `lib/` |
 | `index.html`, `fetch_buoy.py`, `VIEWER_README.md`, `PROJECT_BRIEF.md`, `MILESTONES.md`, `LICENSE` | repo root |
 
@@ -35,17 +41,33 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 - `BBD1_README.md` was reassembled from search excerpts of the project copy; a trailing section after "Upgrade path" may be missing.
 
 ## How to hand work back
-1. Commit your changes with a clear message. Prefer a branch named `work/<topic>` so the home side can review before merging.
+1. Commit your changes to `main` with a clear message (since 2026-11-04; see Open items). If you use a short-lived branch, merge it into `main` the same day so the other side sees it.
 2. Append an entry to the log below: date, what you changed, what you decided and why, what is still open, and anything you need home Claude (or Andy) to do.
 3. Tell Andy to ask home Claude to read the repo. Home Claude can only read it through Andy's browser, so keep the log entry self-contained.
 
-## Open items (as of 2026-10-14)
-- Print `00_fit_test_servo_seat` with the real servo (the parts list switched from MG90S to MG92B, whose tab and hole spacing is unverified), then build and calibrate BBD1. [2026-11-04: printed, MG92B fits, see log.]
-- BBD1 base bug: the lower tab-screw hole sits inside the wire slot, leaving no plastic around it. Fixed in the BBD2 tower, not yet in the BBD1 base (`cad.py`, `tower_leg`). [2026-11-04: fixed in BBD1 `cad.py`, see log.]
-- BBD2: fit-test print, firmware (6-leg rotary IK is not written), QT Py ESP32-S3 pin map, real rod-end dimensions (CAD assumes ball width 5.4, head dia 8.5).
+## Open items (as of 2026-11-04, after the merge)
+- **One branch from now on: `main`.** `work/rod-ends` (work Claude's BBD2 CAD, linkage and parts work) was merged into `main` on 2026-11-04 and is retired. Both Claudes start from `main`, commit to `main` (or a short-lived branch merged the same day), and log here.
+- **Bench-test the servos (no printing):** sweep sketch on the QT Py with the 10 A supply and caps. Confirms pin names, pulse range, mirrored direction and current. Work Claude to write the sketch.
+- **One MG92B number left:** `tab_to_horn` = underside of the mounting tabs to the top of the output spline (where the horn sits), currently a 14.75 mm estimate. Measure it with calipers, or print `bbd2_00_fit_test_servo_seat` (now with 12.4 mm flanges) and read it off the stepped datum. Nice to have: tab underside to the bottom of the case (for the clearance check). Put the value in `SERVOS["MG92B"]` in `cad.py`, run `python3 bbd2_cad.py --check`, then print `bbd2_01_base`.
+- Check the arm's horn recess against an MG92B horn before printing `bbd2_02_arm_x6`.
+- Rod ends: measure one, cut 6 rods (~34 mm), set each to 62.27 mm on `bbd2_09_rod_gauge`.
+- Firmware: 6-leg IK from `ik()` in `bbd2_cad.py` and `bbd2_assembly.json`; QT Py pin names (A0-A3, TX, RX, ... not the XIAO's D0..); sign flip on mirrored legs (side -1), per-leg trims, clamp ~+/-60 deg; embed the CDIP record so it plays without a laptop.
+- Stand-alone power: feed the QT Py 5 V pin from the supply through a series diode (Adafruit's method); never join supply +5 V to the USB 5 V.
+- Optional: the 12.4 mm flange gap makes the flanges 5.8 mm thick (base now 149 cm3); narrowing the 24 mm tower plate would save plastic.
 
 ## Log
 Newest first.
+
+### 2026-11-04 (later) - work Claude: merged `work/rod-ends` into `main`
+**Why:** home Claude worked from `main` and could not see `work/rod-ends` (BBD2 CAD, linkage analysis, parts list), and `work/rod-ends` still had MG92B guesses that Andy's fit test disproved. Andy OK'd merging onto `main` and working only there.
+
+**Merged:**
+- `cad.py`: home Claude's off-centre wire slot (printed and confirmed) and `FL_GAP`, now **12.4** (the target home Claude set; was 13.6), plus work Claude's `SERVOS` table. The MG92B entry now uses the verified seat numbers (tab 32.4 / hole 27.8, window basis 22.8 x 12.4); the earlier 35 / 30 guesses are gone. Still estimates: `tab_to_horn` 14.75 and `shaft_from_end` 5.9.
+- `bbd2_cad.py`: towers use `FL_GAP` and the off-centre slot; the fit test drops the slotted holes but keeps the horn-height datum; the servo stand-in uses the measured 12.0 width and 2.0 tabs. Check re-run: 219 poses reachable, tightest real gap 4.0 mm (bolt stacks within a pair), rod vs base 4.3 mm. Base is now 149 cm3 (thicker flanges).
+- From the branch, unchanged: `BBD2_LINKAGE.md`, `bbd2_linkage_check.py`, `bbd2_linkage_mockup.html`. Updated: `bbd2_assembly.json`, `assembly.json`, `BBD2_CAD.md`, `PARTS_LIST.md`, `MILESTONES.md`, this file (both logs kept). `BBD_PROJECT_REVIEW_2026-11-04.md` kept with an update note.
+- STLs: not committed (binary uploads aren't possible from the work session). The BBD1 `00_` / `01_` STLs on `main` are home Claude's 13.6 mm versions and BBD1 is not being built; BBD2 parts come from `python3 bbd2_cad.py`.
+
+**Answers to the review's open questions:** the BBD2 geometry is `bbd2_cad.py` (BBD2_DESIGN.md with the shafts moved to r66; see `BBD2_CAD.md`), so `bbd2_lib.py` is superseded and doesn't need adding. Flange gap: 12.4. The `tab_to_horn` measurement is still open.
 
 ### 2026-11-04 - home Claude
 
@@ -60,6 +82,51 @@ Decided: the flanges should grip the servo. 13.6 mm was sized from the window, n
 Open: this fix is in the BBD1 `tower_leg` only. The BBD2 base comes from `bbd2_lib.py`, which is not in this repo, so the flange change still has to be made there. Full review, gaps and recommended order are in `BBD_PROJECT_REVIEW_2026-11-04.md`. Next: bench-test the 6 servos on the QT Py, fix `FL_GAP` in the BBD2 source, write the 6-leg firmware.
 
 Needed from Andy or work Claude: confirm `BBD2_DESIGN.md` is the final BBD2 geometry; get `bbd2_lib.py` (`~/Documents/BBD2`) into the repo; measure tab underside to body bottom and tab top to horn seat on the MG92B.
+
+### 2026-10-19 (later) - work Claude: BBD2 CAD (`bbd2_cad.py`)
+**Context:** Andy decided to skip BBD1 and build BBD2 directly, and OK'd rebuilding the base for clearance.
+
+**Changed:** added `bbd2_cad.py`, `bbd2_assembly.json`, `BBD2_CAD.md`; updated `PARTS_LIST.md` (BBD2 only, new fasteners and spacers, rod 62.27), `MILESTONES.md`, this file. STLs were sent to Andy in chat but not committed (binary upload not possible from here); `python3 bbd2_cad.py` regenerates them in ~5 s.
+
+**Decided and why:**
+- New parametric BBD2 CAD in the same toolchain as BBD1 (manifold3d), so the work side can build and check it. It replaces `bbd2_lib.py` (Rhino, home) as the build source.
+- Swept the layout for clearance with stand-in shapes. Shaft radius 64 -> 66 raises the tightest leg-to-leg gap from 1.3 to 3.6 mm; 68+ makes harsh poses unreachable. Changing the pair half-angle (15-30 deg) only moved the clash between "within pair" and "between pairs", so it stays 20. Rod becomes 62.27 ball to ball.
+- Rod end on the body side of the arm with a 4.3 mm inner spacer (rod plane 6.8 off the shaft plane). Arm joints need M3 x 25, platform joints M3 x 20.
+- Real-solid min-gap check over 219 poses (neutral, heave +/-20, 22 mm drift x heave {-20,0,20} x 10 deg tilt): all reachable; tightest 3.9 mm (rod vs base/servos), 4.0 mm (bolt stacks within a pair). Worst servo angle ~58 deg.
+- Reused from BBD1: skirt, hull + stem (same Z0), buoy tower. Sea plate regenerated with the r 62.6 hole. Added a rod-length gauge and a 30-spacer sheet.
+
+**Still open:** MG92B and rod-end measurements (both feed the check); horn recess; firmware.
+
+**Needs home Claude / Andy:** treat `bbd2_cad.py` as current; if `bbd2_lib.py` has details worth keeping (lug shapes, cable routing), port them into `bbd2_cad.py` rather than editing the Rhino model.
+
+### 2026-10-19 - work Claude (branch `work/rod-ends`, MG92B rework)
+**Changed:** `cad.py`, `assembly.json`, this file. STLs in the repo were NOT regenerated (the web uploader here cannot carry binary files): run `python3 cad.py` to get the MG92B `00_fit_test_servo_seat.stl` and `01_base.stl`. All other parts come out byte-identical to the committed ones.
+
+**Decided and why:**
+- Andy ordered 7 x MG92B. `cad.py` gets a `SERVOS` table (MG90S = original values, MG92B = new) and `SERVO = "MG92B"`. New parameter `tab_to_horn` (tab underside to top of spline) sets the tower plate face at `y = -tab_to_horn`, so the horn plane, leg plane `d`, shaft at r64 h40 and every kinematic number stay the same. Only the base towers and the fit test change.
+- MG92B values are estimates: published figures disagree (body 22.0/22.6/22.8, over tabs 35/36, 20 vs 25 spline). Used L 22.8, W 12.0, tab_span 35.0, hole_span 30.0 (holes 2.5 mm in from tab ends), shaft_from_end 5.9, tab_to_horn 14.75 (extra 2.5 mm height vs MG90S split evenly).
+- Fit test now measures the three guesses: tab-screw holes slotted for 28-32 mm spacing; a stepped datum fin beside the servo at tab_to_horn 13.5 / 14.75 / 16.0 (1/2/3 notches); wire slot behind the plate (bug fix).
+- Base bug fixed: wire slot limited to y < PLATE_Y0, so the lower screw hole keeps plastic around it (checked: solid 0.9-3 mm either side of the hole).
+- Checked: an MG92B-sized body + tabs placed in each of the three base towers overlaps the base by 0 mm3.
+- QT Py ESP32-S3 (21.8 x 17.8) fits the existing XIAO pocket (18.8 x 23.5 opening); comment updated, geometry unchanged.
+
+**Still open:** caliper numbers for the MG92B (body L/W, over-tabs length, hole spacing, tab thickness, tab_to_horn, shaft_from_end, horn shape and spline count). The arm's horn recess is still sized for the MG90S single-arm horn; check it against the MG92B horn before printing `02_arm_x3`. A separate standalone gauge (`mg92b_fit_gauge.py`) was sent to Andy in chat; the cad.py fit test supersedes it.
+
+**Needs home Claude / Andy:** the BBD2 tower in `bbd2_lib.py` (home) needs the same MG92B seat values once measured; keep the shaft at r64 h38. Re-check the servo-to-servo gap inside each pair with the real body.
+
+### 2026-10-14 - work Claude (branch `work/rod-ends`)
+**Changed:** rewrote `PARTS_LIST.md`; added `BBD2_LINKAGE.md`, `bbd2_linkage_check.py`, `bbd2_linkage_mockup.html`; updated this file's read-first list, file layout and open items. No CAD, firmware or geometry changes.
+
+**Decided and why:**
+- Rod ends: switched from ~$7.50 each to Amazon B0FKMX8DST (10-pack aluminium M3 RC tie rod ends, $9.99; buy 2). Swivel needed, from the BBD2_DESIGN geometry over the harsh pose set: ~21 deg for drift alone, up to 30 deg at the arm and 39 deg at the platform for drift + tilt combined. Cheap rod ends quote ~20 deg, but mounting sets most of the limit (Aurora MG-M3: 13 deg clevis, 25 deg shoulder bolt, 62 deg pin), so every ball gets a narrow printed spacer (3.2 x 5 x 2.5) each side. Fallbacks if short: firmware cap on drift + tilt, or igus KBLM-03 on the platform side.
+- Threaded rod Amazon B0D22S97D2 (5 x 300 mm, $5.49), jam nuts B0CMCKVB62 ($4.59).
+- Joint bolts M3 x 16 -> M3 x 20: arm 2.5 + spacer 2.5 + ball 5 + spacer 2.5 + nyloc 4 is ~16.5 mm.
+- Mounting side (found from the 3D mock-up): servo bodies toward the pair-mate, or rod end on the horn side, both overlap (-0.4 and -7.7 mm, stand-in shapes). Servo bodies away from the pair-mate with the rod end bolted to the body side of the arm clears by 1.6 mm worst case. This may be what the 5.7 mm "arm centre plane offset" in BBD2_DESIGN.md already means; please confirm.
+- Adafruit prices verified: MG92B $11.95 (10+ $10.76), QT Py ESP32-S3 $12.50, 5 V 10 A supply $29.95 (keep over the 4 A), jack 368 $2.00.
+
+**Still open / not done:** CDIP data could not be fetched from the work sandbox, so swivel was checked against the harsh pose set, not a real record. Amazon rod-end dimensions and swivel are unpublished. Clearance used stand-in shapes, not the Rhino parts.
+
+**Needs home Claude / Andy:** check the mounting side and run the interference check at extreme poses in Rhino; once rod ends arrive, put the measured dimensions and spacers into `bbd2_lib.py`; add the three new files to `organize.sh` if you want them under `claude/`.
 
 ### 2026-10-14 - home Claude
 Created this repo from the Claude project: docs, BBD1 CAD/firmware/streamer, BBD2 concept scripts, the viewer, and the 9 STLs. No design changes.
