@@ -11,7 +11,7 @@
 - Key geometry: arm 32, link 60, servo radius 64, shaft height 40, platform anchor radius 40 (mm).
 
 ## Step 2: BBD2, 6 servos, adds sideways drift (current build, 2026-10-19)
-- Status: CAD in `bbd2_cad.py` (see `BBD2_CAD.md`), STLs generated, motion clearance check passes (tightest 3.9 mm). Parts in hand (2026-11-04). MG92B seat verified by fit test 2026-11-02/03; the base waits only on the horn-height measurement (`tab_to_horn`). Buoy hull/stem and buoy tower printed. Firmware not written.
+- Status: CAD in `bbd2_cad.py` (see `BBD2_CAD.md`), STLs generated, motion clearance check passes (tightest 3.9 mm). Parts in hand (2026-11-04). MG92B seat verified by fit test 2026-11-02/03 and horn height measured 2026-11-05 (13.5): the base is ready to print. Buoy hull/stem and buoy tower printed. Firmware not written.
 - Concept files: `BBD2_concept/` (stewart.py, NOTES.md); design notes `BBD2_DESIGN.md`, `BBD2_LINKAGE.md`.
 - Adds north/east drift at 1:140 (±21 mm) and tilts about the waterline. Worst servo angle on the CDIP 189 record is 37°.
 - Print: fit test, base, platform, 6 arms, sea plate (125 mm opening), rod gauge, spacers. Reuse from BBD1 CAD: skirt, buoy hull + stem, buoy tower. Electronics: QT Py ESP32-S3, 6 x MG92B, 5 V 10 A supply (see `PARTS_LIST.md`).

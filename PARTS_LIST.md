@@ -63,6 +63,6 @@ Cut = 62.27 - 2 x (ball centre to thread end - thread depth). With typical RC M3
 ## Cautions
 
 - Measure one rod end before printing: ball width, head diameter, ball centre to thread end, thread depth, and how far it actually swivels on an M3 bolt. The BBD2 CAD assumes ball width 5.4, head dia 8.5; typical RC M3 parts are ~5 and ~9.8.
-- MG92B seat verified 2026-11-02/03 (it fits the MG90S seat: tab 32.4, hole spacing 27.8). Only the horn height (tab underside to spline top) is still estimated: measure it, or print `bbd2_00_fit_test_servo_seat`, before printing `bbd2_01_base` (see `BBD2_CAD.md`).
+- MG92B fully measured: seat verified 2026-11-02/03 (fits the MG90S seat: tab 32.4, hole spacing 27.8), horn height 13.5 on 2026-11-05. `bbd2_01_base` is ready to print.
 - MG92B has no mechanical stops. Firmware must clamp servo angle; every second (mirrored) servo turns the opposite way for the same command, so its sign flips in the IK.
 - Firmware for BBD2 (6-leg rotary IK) is not written; the QT Py pin map must be checked.

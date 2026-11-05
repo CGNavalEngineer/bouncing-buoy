@@ -65,9 +65,9 @@ SERVOS = {
     "MG90S": dict(L=22.8, W=12.4, tab_span=32.4, hole_span=27.8, shaft_from_end=5.9, tab_to_horn=13.5),
     # TowerPro MG92B (Adafruit 2307). Fit-checked 2026-11-02/03 in the MG90S seat (home Claude):
     # the 13.0 x 23.4 window fits (body measured 12.0 x 22.6, tabs 2.0 thick) and the 32.4 / 27.8
-    # tab / hole spacing matches. Not yet measured: tab_to_horn (14.75 is an estimate: the MG92B
-    # is ~2.5 mm taller than the MG90S) and shaft_from_end (MG90S value).
-    "MG92B": dict(L=22.8, W=12.4, tab_span=32.4, hole_span=27.8, shaft_from_end=5.9, tab_to_horn=14.75),
+    # tab / hole spacing matches. tab_to_horn 13.5 read off the bbd2_00 fit-test datum on
+    # 2026-11-05 (spline top flush with the 1-notch step). shaft_from_end is the MG90S value.
+    "MG92B": dict(L=22.8, W=12.4, tab_span=32.4, hole_span=27.8, shaft_from_end=5.9, tab_to_horn=13.5),
 }
 SERVO = "MG92B"
 SV = SERVOS[SERVO]

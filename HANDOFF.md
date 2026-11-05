@@ -49,7 +49,7 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 ## Open items (as of 2026-11-04, after the merge)
 - **One branch from now on: `main`.** `work/rod-ends` (work Claude's BBD2 CAD, linkage and parts work) was merged into `main` on 2026-11-04 and is retired. Both Claudes start from `main`, commit to `main` (or a short-lived branch merged the same day), and log here.
 - **Bench-test the servos (no printing):** `bbd2_bench.ino` + `BBD2_BENCH_TEST.md` (written 2026-11-04). Fill in the results table and commit it; the firmware needs the centre pulse, pulse per degree, safe limits and whether a level shifter is needed.
-- **One MG92B number left:** `tab_to_horn` = underside of the mounting tabs to the top of the output spline (where the horn sits), currently a 14.75 mm estimate. Measure it with calipers, or print `bbd2_00_fit_test_servo_seat` (now with 12.4 mm flanges) and read it off the stepped datum. Nice to have: tab underside to the bottom of the case (for the clearance check). Put the value in `SERVOS["MG92B"]` in `cad.py`, run `python3 bbd2_cad.py --check`, then print `bbd2_01_base`.
+- **MG92B fully measured (2026-11-05):** `tab_to_horn` = 13.5 from the fit-test datum. Print `bbd2_01_base` (about 4.5 h), platform, sea plate, skirt, rod gauge and spacers. STLs: `python3 bbd2_cad.py`.
 - Check the arm's horn recess against an MG92B horn before printing `bbd2_02_arm_x6`.
 - Rod ends: measure one, cut 6 rods (~34 mm), set each to 62.27 mm on `bbd2_09_rod_gauge`.
 - Firmware: 6-leg IK from `ik()` in `bbd2_cad.py` and `bbd2_assembly.json`; QT Py pin names (A0-A3, TX, RX, ... not the XIAO's D0..); sign flip on mirrored legs (side -1), per-leg trims, clamp ~+/-60 deg; embed the CDIP record so it plays without a laptop.
@@ -58,6 +58,13 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 
 ## Log
 Newest first.
+
+### 2026-11-05 - work Claude: MG92B horn height measured
+**Measured (Andy):** printed `bbd2_00_fit_test_servo_seat`; the top of the MG92B output spline sits flush with the top datum step (1 notch), so `tab_to_horn` = **13.5** (the same as the MG90S; the 14.75 estimate was 1.25 high).
+
+**Changed:** `cad.py` (`SERVOS["MG92B"]["tab_to_horn"]` 14.75 -> 13.5), `assembly.json`, `bbd2_assembly.json`, `bbd2_cad.py` comment, `BBD2_CAD.md`, `PARTS_LIST.md`, `MILESTONES.md`, this file. Check re-run: 219 poses reachable; tightest real gaps 3.8 mm (rod vs base/servos) and 4.0 mm (bolt stacks within a pair). Base is 151 cm3. Final STLs sent to Andy in chat; not committed (binary).
+
+**Still open:** MG92B horn vs the arm's horn recess (before printing the arms); bench test results; firmware; stand-alone power.
 
 ### 2026-11-04 (night) - work Claude: bench wiring sheet
 **Added:** `BBD2_BENCH_WIRING.html`, a standalone page (open in a browser): full top-view wiring diagram, every connection in a table, servo-plug and capacitor-polarity close-ups, 8 build steps for the perfboard (six headers SIG / +5 V / GND with one empty row between, bare-wire buses on the underside, both caps across the buses at the power end), multimeter checks before power, power-up and power-down order, troubleshooting. Linked from `BBD2_BENCH_TEST.md`. Rules it enforces: QT Py on USB only, supply feeds only the servos, QT Py GND tied to the GND bus. Caveat: QT Py pad positions in the drawing are from memory of Adafruit's layout; wire by the silkscreen labels.

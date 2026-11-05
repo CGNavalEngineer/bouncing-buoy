@@ -28,7 +28,7 @@ import trimesh
 import cad as bbd1                      # BBD1 helpers, servo table, skirt / hull / tower
 
 box, cyl_z, cyl_y, tube = bbd1.box, bbd1.cyl_z, bbd1.cyl_y, bbd1.tube
-SV = bbd1.SV                            # servo table entry (MG92B; tab_to_horn still an estimate)
+SV = bbd1.SV                            # servo table entry (MG92B, all seat numbers measured)
 TOL = bbd1.TOL
 
 # ---------------- key parameters (shared with firmware) ----------------

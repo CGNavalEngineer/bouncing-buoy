@@ -6,7 +6,7 @@
   "tab_span": 32.4,
   "hole_span": 27.8,
   "shaft_from_end": 5.9,
-  "tab_to_horn": 14.75
+  "tab_to_horn": 13.5
  },
  "P": {
   "a": 32.0,
@@ -26,6 +26,6 @@
  "PLAT_UNDER": 8.0,
  "PLAT_T": 4.0,
  "SEA_Z": 150.0,
- "PLATE_Y1": -14.75,
+ "PLATE_Y1": -13.5,
  "ROD_END": 13.0
 }
