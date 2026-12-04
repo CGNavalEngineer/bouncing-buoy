@@ -1,0 +1,51 @@
+# Publishes docs/ to GitHub Pages with a fresh CDIP buoy record.
+# Runs on every push to main, every 30 minutes, and on demand (Actions tab -> Run workflow).
+# The record is written into the deployed site only; nothing is committed, so history stays small.
+# Setup once: Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+name: Publish site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      station:
+        description: "CDIP station id (blank = default: 189 Aunuu, fallback 196 Guam)"
+        required: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch latest buoy record
+        continue-on-error: true   # if CDIP is down the pages fall back to a synthetic sea
+        run: |
+          if [ -n "${{ github.event.inputs.station }}" ]; then
+            python3 fetch_buoy.py --station "${{ github.event.inputs.station }}" --out docs/buoy_data.js
+          else
+            python3 fetch_buoy.py --out docs/buoy_data.js
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4

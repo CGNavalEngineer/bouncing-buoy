@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bouncing Buoy · BBD2 desk model</title>
+<style>
+  :root {
+    --bg: #0b1420; --panel: #111d2c; --line: #1f3147; --text: #dce6f2; --muted: #8aa0b8;
+    --buoy: #ffb020; --accent: #4fc3f7; --warn: #ff7a59; --ok: #6fd3a0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; padding: 14px 16px 8px; }
+  h1 { font-size: 18px; margin: 0; font-weight: 650; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 13px; margin-right: 12px; }
+  nav a:hover, nav a.on { color: var(--accent); }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.live { color: var(--ok); border-color: #2c5a45; }
+  .badge.demo { color: var(--warn); border-color: #5a3a2c; }
+  .sub { color: var(--muted); font-size: 12px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 12px; padding: 0 16px 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  #view { position: relative; height: 74vh; min-height: 380px; overflow: hidden; }
+  #view canvas { display: block; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+  #legend { position: absolute; left: 12px; bottom: 10px; font-size: 11px; color: var(--muted); pointer-events: none; }
+  #legend span { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px; }
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  .side .card { padding: 12px 14px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; }
+  .stat .v { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 11px; color: var(--muted); }
+  .servo { display: grid; grid-template-columns: 44px 1fr 46px; align-items: center; gap: 8px; margin: 5px 0; font-size: 12px; }
+  .servo .lbl { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .servo .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .bar { position: relative; height: 10px; background: #0b1622; border: 1px solid var(--line); border-radius: 5px; }
+  .bar .lim { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #5a3a2c; }
+  .bar .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--line); }
+  .bar .dot { position: absolute; top: 1px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); }
+  .bar .dot.hot { background: var(--warn); }
+  .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .row label { flex: 0 0 72px; color: var(--muted); font-size: 12px; }
+  .row output { flex: 0 0 52px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+  input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
+  select, button { background: #172739; color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+    padding: 5px 10px; font: inherit; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--accent); }
+  .seg { display: flex; gap: 0; }
+  .seg button { border-radius: 0; flex: 1; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .seg button.on { background: #1d3a55; border-color: var(--accent); }
+  .spec td { padding: 2px 0; font-size: 12px; vertical-align: top; }
+  .spec td:first-child { color: var(--muted); padding-right: 10px; white-space: nowrap; }
+  .note { font-size: 11px; color: var(--muted); margin-top: 8px; }
+  #controls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; }
+  #clock { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); }
+  #spark { width: 100%; height: 70px; display: block; }
+  #manual { display: none; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } #view { height: 56vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>BBD2 desk model</h1>
+  <nav><a href="index.html">Home</a><a href="viewer.html">Buoy viewer</a><a class="on" href="model.html">Physical model</a></nav>
+  <span id="srcBadge" class="badge"></span>
+  <span id="srcText" class="sub"></span>
+</header>
+
+<main>
+  <div class="card" id="view">
+    <div id="loading">Loading parts…</div>
+    <div id="legend">
+      <span style="background:#ffb020"></span>buoy
+      <span style="background:#e8eef5"></span>arms
+      <span style="background:#ff7a3d"></span>platform
+      <span style="background:#25292f"></span>MG92B servos
+      <span style="background:#3d5872"></span>base
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h2>Platform pose</h2>
+      <div class="stats">
+        <div class="stat"><div class="v" id="pH">–</div><div class="k">Heave mm</div></div>
+        <div class="stat"><div class="v" id="pE">–</div><div class="k">East mm</div></div>
+        <div class="stat"><div class="v" id="pN">–</div><div class="k">North mm</div></div>
+        <div class="stat"><div class="v" id="pR">–</div><div class="k">Roll °</div></div>
+        <div class="stat"><div class="v" id="pP">–</div><div class="k">Pitch °</div></div>
+        <div class="stat"><div class="v" id="pT">–</div><div class="k">Tilt °</div></div>
+      </div>
+      <canvas id="spark"></canvas>
+      <div class="note">Heave, last 30 s, model scale. Dashed lines are ±20 mm, the checked envelope.</div>
+    </div>
+
+    <div class="card">
+      <h2>Servo angles (IK)</h2>
+      <div id="servos"></div>
+      <div class="note">Arm angle from horizontal, same solver as <code>ik()</code> in <code>bbd2_cad.py</code>. Red marks are the ±60° firmware clamp (the MG92B has no stops).</div>
+    </div>
+
+    <div class="card">
+      <h2>Drive</h2>
+      <div class="seg" style="margin-bottom:8px"><button id="mSea" class="on">Sea data</button><button id="mMan">Manual pose</button></div>
+      <div id="seaCtl">
+        <div class="row"><label>Scale 1 :</label><input id="scale" type="range" min="60" max="300" value="140"><output id="scaleV">140</output></div>
+        <div class="row"><label>Tilt gain</label><input id="gain" type="range" min="0" max="8" step="0.5" value="4"><output id="gainV">4×</output></div>
+      </div>
+      <div id="manual">
+        <div class="row"><label>Heave</label><input id="mz" type="range" min="-20" max="20" step="0.5" value="0"><output></output></div>
+        <div class="row"><label>East</label><input id="mx" type="range" min="-22" max="22" step="0.5" value="0"><output></output></div>
+        <div class="row"><label>North</label><input id="my" type="range" min="-22" max="22" step="0.5" value="0"><output></output></div>
+        <div class="row"><label>Roll</label><input id="mr" type="range" min="-12" max="12" step="0.5" value="0"><output></output></div>
+        <div class="row"><label>Pitch</label><input id="mp" type="range" min="-12" max="12" step="0.5" value="0"><output></output></div>
+        <button id="zero" style="margin-top:4px">Neutral</button>
+      </div>
+      <div class="row" style="margin-top:10px"><label>Enclosure</label>
+        <div class="seg" style="flex:1"><button data-enc="solid">Solid</button><button data-enc="ghost" class="on">Ghost</button><button data-enc="off">Hidden</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Build at a glance</h2>
+      <table class="spec">
+        <tr><td>Mechanism</td><td>6-servo rotary Stewart platform</td></tr>
+        <tr><td>Footprint</td><td>Ø170 mm base, ~220 mm to the masthead</td></tr>
+        <tr><td>Legs</td><td>38 mm arms, 62.27 mm rods (ball to ball), shafts at r 66</td></tr>
+        <tr><td>Motion</td><td>Heave ±20, drift ±22 mm (1:140), tilt ±10° about the waterline</td></tr>
+        <tr><td>Electronics</td><td>QT Py ESP32-S3, 6 × MG92B, 5 V 10 A</td></tr>
+        <tr><td>Buoy</td><td>1:40 discus hull (75 mm) with tripod tower</td></tr>
+      </table>
+      <div class="note">Geometry is exported from <code>bbd2_cad.py</code> / <code>cad.py</code> by <code>docs/build_model_assets.py</code>. Rods, rod ends and bolts are drawn as simple stand-ins.</div>
+    </div>
+  </div>
+
+  <div class="card" id="controls">
+    <button id="play">Pause</button>
+    <label class="sub">Speed
+      <select id="speed"><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>×
+    </label>
+    <button id="cam">Reset view</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" style="flex:1">
+    <span id="clock"></span>
+  </div>
+</main>
+
+<script src="buoy_data.js" onerror="window.BUOY_DATA=null"></script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/STLLoader.js"></script>
+<script src="models/bundle.js" onerror="window.MODEL_STL=null"></script>
+<script>
+// ================================================================ sea data
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function syntheticSea() {          // same JONSWAP stand-in as viewer.html
+  const Hs = 2.6, Tp = 11, gamma = 3.3, mainDir = 290 * Math.PI / 180, rate = 1.28, secs = 1800;
+  const r = rng(42), comps = [], fp = 1 / Tp, f0 = 0.04, f1 = 0.30, N = 80, df = (f1 - f0) / N;
+  let m0 = 0;
+  for (let i = 0; i < N; i++) {
+    const f = f0 + (i + r()) * df, s = f <= fp ? 0.07 : 0.09;
+    const S = Math.pow(f, -5) * Math.exp(-1.25 * Math.pow(fp / f, 4)) *
+              Math.pow(gamma, Math.exp(-Math.pow(f - fp, 2) / (2 * s * s * fp * fp)));
+    comps.push({ f, S, ph: r() * 2 * Math.PI, dir: mainDir + (r() - 0.5) * 1.0 });
+    m0 += S * df;
+  }
+  const k = (Hs / 4) ** 2 / m0;
+  comps.forEach(c => c.a = Math.sqrt(2 * c.S * k * df));
+  const x = [], y = [], z = [];
+  for (let n = 0; n < secs * rate; n++) {
+    const t = n / rate; let X = 0, Y = 0, Z = 0;
+    for (const c of comps) {
+      const p = 2 * Math.PI * c.f * t + c.ph;
+      Z += c.a * Math.cos(p);
+      const h = c.a * Math.sin(p);
+      X += h * Math.cos(c.dir); Y += h * Math.sin(c.dir);
+    }
+    x.push(X); y.push(Y); z.push(Z);
+  }
+  return { source: "synthetic", name: "Synthetic North Pacific swell (Hs 2.6 m, Tp 11 s)", t0: Date.now() / 1000 - secs, rate, x, y, z };
+}
+const D = window.BUOY_DATA || syntheticSea();
+const live = D.source !== "synthetic";
+const NS = D.z.length, RATE = D.rate, DUR = NS / RATE;
+const $ = id => document.getElementById(id);
+$("srcBadge").textContent = live ? "CDIP " + D.station : "Synthetic demo";
+$("srcBadge").className = "badge " + (live ? "live" : "demo");
+$("srcText").textContent = live
+  ? `${D.name} · ${new Date(D.t0 * 1000).toLocaleString()} · ${(DUR / 60).toFixed(0)} min @ ${RATE} Hz`
+  : "No buoy record loaded: playing a synthetic sea.";
+
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+function smooth(a, n) {
+  const h = (n - 1) / 2, out = new Array(a.length);
+  for (let i = 0; i < a.length; i++) {
+    let s = 0, w = 0;
+    for (let j = -h; j <= h; j++) { const v = a[i + j]; if (v !== undefined) { const ww = h + 1 - Math.abs(j); s += v * ww; w += ww; } }
+    out[i] = s / w;
+  }
+  return out;
+}
+const dm = a => { const m = mean(a); return a.map(v => v - m); };
+// data axes: x = north, y = east, z = up (m). Model axes: x = east, y = north, z = up (mm).
+const Nm = smooth(dm(D.x), 3), Em = smooth(dm(D.y), 3), Hm = smooth(dm(D.z), 3);
+const Ns7 = smooth(Nm, 7), Es7 = smooth(Em, 7);
+const acc = a => a.map((_, i) => i && i < a.length - 1 ? (a[i + 1] - 2 * a[i] + a[i - 1]) * RATE * RATE : 0);
+const AN = acc(Ns7), AE = acc(Es7);
+
+function cr(a, t) {                 // Catmull-Rom at fractional sample t
+  const i = Math.floor(t), f = t - i, g = k => a[Math.min(Math.max(k, 0), a.length - 1)];
+  const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+  return 0.5 * ((2 * p1) + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (-p0 + 3 * p1 - 3 * p2 + p3) * f * f * f);
+}
+const ENV = { z: 20, r: 22, tilt: 10 };
+function seaPose(ts) {               // ts in seconds of record
+  const scale = +$("scale").value, gain = +$("gain").value, s = ts * RATE;
+  let z = cr(Hm, s) * 1000 / scale, x = cr(Em, s) * 1000 / scale, y = cr(Nm, s) * 1000 / scale;
+  let ry = Math.atan(cr(AE, s) / 9.81) * gain;       // top leans east when accelerating east
+  let rx = -Math.atan(cr(AN, s) / 9.81) * gain;
+  let clamped = false;
+  if (Math.abs(z) > ENV.z) { z = Math.sign(z) * ENV.z; clamped = true; }
+  const r = Math.hypot(x, y); if (r > ENV.r) { x *= ENV.r / r; y *= ENV.r / r; clamped = true; }
+  const tl = Math.hypot(rx, ry), tmax = ENV.tilt * Math.PI / 180;
+  if (tl > tmax) { rx *= tmax / tl; ry *= tmax / tl; clamped = true; }
+  return { x, y, z, rx, ry, clamped };
+}
+const FADE = 10, END = DUR - 2;      // play [FADE, END); crossfade the last FADE s into the start
+function loopPose(t) {
+  const a = seaPose(t), t0 = END - FADE;
+  if (t < t0) return a;
+  const b = seaPose(t - t0), k = Math.min((t - t0) / FADE, 1), e = k * k * (3 - 2 * k), o = {};
+  for (const key of ["x", "y", "z", "rx", "ry"]) o[key] = a[key] * (1 - e) + b[key] * e;
+  o.clamped = a.clamped || b.clamped; return o;
+}
+const wrap = t => FADE + ((((t - FADE) % (END - FADE)) + (END - FADE)) % (END - FADE));
+const LOOP = END - FADE;
+
+// ================================================================ kinematics (port of bbd2_cad.py)
+const P = { a: 38.0, rs: 66.0, hs: 38.0, rp: 38.0, beta: 20.0, pairs: [90, 210, 330], off: 6.8 };
+const Z0 = 99.46427498927403, ZW = 150.0;
+const S = Math.hypot(P.rp - (P.rs - P.a), Z0 - P.hs);       // 62.27
+const LEGS = []; P.pairs.forEach(c => { LEGS.push([c - P.beta, 1]); LEGS.push([c + P.beta, -1]); });
+const LIMIT = 60;
+
+function Rm(rx, ry) {
+  const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
+  return [[cy, sx * sy, cx * sy], [0, cx, -sx], [-sy, sx * cy, cx * cy]];
+}
+const mv = (R, v) => [R[0][0] * v[0] + R[0][1] * v[1] + R[0][2] * v[2], R[1][0] * v[0] + R[1][1] * v[1] + R[1][2] * v[2], R[2][0] * v[0] + R[2][1] * v[1] + R[2][2] * v[2]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const sc = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+function ik(p) {
+  const R = Rm(p.rx, p.ry), c = [0, 0, ZW - Z0], T = [p.x, p.y, Z0 + p.z], out = [];
+  for (const [phi, side] of LEGS) {
+    const f = phi * Math.PI / 180, r = [Math.cos(f), Math.sin(f), 0], m = sc([-Math.sin(f), Math.cos(f), 0], side);
+    const Bp = sub(add(sc(r, P.rs), [0, 0, P.hs]), sc(m, P.off));
+    const Pl = sub(sc(r, P.rp), sc(m, P.off));
+    const Q = add(add(T, c), mv(R, sub(Pl, c)));
+    const L = sub(Q, Bp), uu = -dot(L, r), w = L[2];
+    const g = (dot(L, L) + P.a * P.a - S * S) / (2 * P.a), rr = Math.hypot(uu, w);
+    if (Math.abs(g / rr) > 1) return null;
+    const th = Math.asin(g / rr) - Math.atan2(uu, w);
+    const H = add(Bp, sc(add(sc(r, -Math.cos(th) * P.a), [0, 0, Math.sin(th) * P.a]), 1));
+    out.push({ phi, side, th, H, Q, m });
+  }
+  return { legs: out, R, T, A: add(add(T, c), sc(mv(R, c), -1)) };
+}
+
+// ================================================================ scene
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1420);
+scene.fog = new THREE.Fog(0x0b1420, 900, 2200);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+camera.up.set(0, 0, 1);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+function resetCam() { camera.position.set(330, -390, 300); controls.target.set(0, 0, 105); controls.update(); }
+resetCam();
+
+scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a2430, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 0.9);
+key.position.set(260, -200, 520); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 50, far: 1400 });
+key.shadow.bias = -0.0005;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x7fb4ff, 0.35); rim.position.set(-300, 350, 200); scene.add(rim);
+
+// desk
+const desk = new THREE.Mesh(new THREE.CircleGeometry(700, 96), new THREE.MeshStandardMaterial({ color: 0x142030, roughness: 0.95 }));
+desk.position.z = -4.01; desk.receiveShadow = true; scene.add(desk);
+const grid = new THREE.PolarGridHelper(600, 12, 8, 96, 0x22364c, 0x182839);
+grid.rotation.x = Math.PI / 2; grid.position.z = -3.9; scene.add(grid);
+
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55, metalness: 0.05 }, o));
+const M = {
+  base: mat(0x3d5872), servo: mat(0x25292f, { roughness: 0.4 }), arm: mat(0xe8eef5), platform: mat(0xff7a3d),
+  hull: mat(0xffb020, { roughness: 0.45 }), tower: mat(0xd9dee5), steel: mat(0xb8c2cc, { metalness: 0.8, roughness: 0.3 }),
+  brass: mat(0xc9a24a, { metalness: 0.7, roughness: 0.35 }),
+  skirt: mat(0x1c3a5c, { transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }),
+  sea: mat(0x2f7fb8, { transparent: true, opacity: 0.35, depthWrite: false, roughness: 0.25, side: THREE.DoubleSide }),
+};
+const loader = new THREE.STLLoader();
+const b64buf = b => Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer;
+const load = name => window.MODEL_STL && window.MODEL_STL[name]       // optional single-file bundle (preview hosts)
+  ? Promise.resolve(loader.parse(b64buf(window.MODEL_STL[name])))
+  : new Promise((res, rej) => loader.load(`models/${name}.stl`, res, undefined, rej));
+const meshOf = (geo, m, shadow = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = shadow; o.receiveShadow = shadow; return o; };
+
+// moving structure
+const platGroup = new THREE.Group(); platGroup.matrixAutoUpdate = false; scene.add(platGroup);
+const hullGroup = new THREE.Group(); hullGroup.position.z = ZW - Z0; platGroup.add(hullGroup);
+const legObjs = [];
+let enclosure = [];
+
+function cylBetween(r, m) { const o = meshOf(new THREE.CylinderGeometry(r, r, 1, 20), m); return o; }
+const Y = new THREE.Vector3(0, 1, 0);
+function setBetween(o, a, b) {
+  const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), d = vb.clone().sub(va), len = d.length();
+  o.position.copy(va).addScaledVector(d, 0.5); o.scale.set(1, len, 1);
+  o.quaternion.setFromUnitVectors(Y, d.normalize());
+}
+
+Promise.all(["base", "servos", "skirt", "sea_plate", "arm", "platform", "hull", "tower"].map(load)).then(([gBase, gServo, gSkirt, gSea, gArm, gPlat, gHull, gTower]) => {
+  $("loading").remove();
+  scene.add(meshOf(gBase, M.base));
+  scene.add(meshOf(gServo, M.servo));
+  const skirt = meshOf(gSkirt, M.skirt, false), sea = meshOf(gSea, M.sea, false);
+  scene.add(skirt, sea); enclosure = [skirt, sea];
+  platGroup.add(meshOf(gPlat, M.platform));
+  hullGroup.add(meshOf(gHull, M.hull));
+  const tw = meshOf(gTower, M.tower); tw.position.z = 9; hullGroup.add(tw);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe08a }));
+  lamp.position.z = 9 + 40 + 21.5; hullGroup.add(lamp); hullGroup.userData.lamp = lamp;
+
+  for (const [phi, side] of LEGS) {
+    // arm: Rz(phi) * mirror-y(side) * T(rs, 0, hs) * Ry(theta) * arm, as bbd2_cad.place()
+    const legG = new THREE.Group(); legG.rotation.z = phi * Math.PI / 180; legG.scale.y = side; scene.add(legG);
+    const pivot = new THREE.Group(); pivot.position.set(P.rs, 0, P.hs); legG.add(pivot);
+    pivot.add(meshOf(gArm, M.arm));
+    const bolt = meshOf(new THREE.CylinderGeometry(1.5, 1.5, 21, 12), M.steel);   // M3 x 25 through the arm tip
+    bolt.position.set(-P.a, -5.5, 0); pivot.add(bolt);
+    const head = meshOf(new THREE.CylinderGeometry(2.8, 2.8, 2.2, 16), M.steel); head.position.set(-P.a, 6.1, 0); pivot.add(head);
+    // platform-end bolt, in the platform frame
+    const pl = new THREE.Group(); pl.rotation.z = phi * Math.PI / 180; pl.scale.y = side; platGroup.add(pl);
+    const pb = meshOf(new THREE.CylinderGeometry(1.5, 1.5, 17, 12), M.steel); pb.position.set(P.rp, -6.3, 0); pl.add(pb);
+    // rod + rod ends (world frame, re-placed every frame)
+    const rod = cylBetween(1.5, M.steel), b1 = cylBetween(3.4, M.brass), b2 = cylBetween(3.4, M.brass);
+    const eye = () => { const t = meshOf(new THREE.TorusGeometry(4.2, 1.7, 10, 24), M.brass); scene.add(t); return t; };
+    const e1 = eye(), e2 = eye();
+    scene.add(rod, b1, b2);
+    legObjs.push({ pivot, rod, b1, b2, e1, e2 });
+  }
+  started = true;
+});
+
+// ================================================================ UI
+const servoBox = $("servos");
+const rows = LEGS.map(([phi]) => {
+  const d = document.createElement("div"); d.className = "servo";
+  d.innerHTML = `<span class="lbl">${phi}°</span><div class="bar"><div class="lim" style="left:${50 - LIMIT / 90 * 50}%"></div><div class="lim" style="left:${50 + LIMIT / 90 * 50}%"></div><div class="mid"></div><div class="dot"></div></div><span class="val">–</span>`;
+  servoBox.appendChild(d); return { dot: d.querySelector(".dot"), val: d.querySelector(".val") };
+});
+
+let mode = "sea", playing = true, t = FADE, last = performance.now(), started = false;
+$("mSea").onclick = () => setMode("sea"); $("mMan").onclick = () => setMode("man");
+function setMode(m) {
+  mode = m; $("mSea").classList.toggle("on", m === "sea"); $("mMan").classList.toggle("on", m === "man");
+  $("seaCtl").style.display = m === "sea" ? "" : "none"; $("manual").style.display = m === "man" ? "block" : "none";
+}
+document.querySelectorAll("#manual input").forEach(i => { const o = i.nextElementSibling; const f = () => o.textContent = (+i.value).toFixed(1); i.oninput = f; f(); });
+$("zero").onclick = () => document.querySelectorAll("#manual input").forEach(i => { i.value = 0; i.oninput(); });
+$("scale").oninput = () => $("scaleV").textContent = $("scale").value;
+$("gain").oninput = () => $("gainV").textContent = $("gain").value + "×";
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; };
+$("cam").onclick = resetCam;
+$("scrub").oninput = () => { t = FADE + $("scrub").value / 1000 * LOOP * 0.9999; };
+document.querySelectorAll("[data-enc]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-enc]").forEach(x => x.classList.toggle("on", x === b));
+  const e = b.dataset.enc;
+  enclosure.forEach(o => o.visible = e !== "off");
+  M.skirt.opacity = e === "solid" ? 1 : 0.18; M.sea.opacity = e === "solid" ? 1 : 0.35;
+  M.skirt.transparent = M.sea.transparent = e !== "solid"; M.skirt.depthWrite = M.sea.depthWrite = e === "solid";
+  M.skirt.needsUpdate = M.sea.needsUpdate = true;
+});
+
+const spark = $("spark"), sctx = spark.getContext("2d"), hist = [];
+function drawSpark() {
+  const w = spark.clientWidth, h = spark.clientHeight, dpr = devicePixelRatio;
+  if (spark.width !== w * dpr) { spark.width = w * dpr; spark.height = h * dpr; }
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, w, h);
+  const yOf = v => h / 2 - v / 24 * (h / 2 - 2);
+  sctx.strokeStyle = "#5a3a2c"; sctx.setLineDash([3, 3]);
+  [20, -20].forEach(v => { sctx.beginPath(); sctx.moveTo(0, yOf(v)); sctx.lineTo(w, yOf(v)); sctx.stroke(); });
+  sctx.setLineDash([]); sctx.strokeStyle = "#1f3147"; sctx.beginPath(); sctx.moveTo(0, h / 2); sctx.lineTo(w, h / 2); sctx.stroke();
+  sctx.strokeStyle = "#ffb020"; sctx.lineWidth = 1.5; sctx.beginPath();
+  hist.forEach((v, i) => { const x = w - (hist.length - 1 - i) * (w / 900); i ? sctx.lineTo(x, yOf(v)) : sctx.moveTo(x, yOf(v)); });
+  sctx.stroke();
+}
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+const fmt = (v, d = 1) => (v >= 0 ? "+" : "") + v.toFixed(d);
+let lastSol = null;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  if (playing && mode === "sea") { t = wrap(t + dt * +$("speed").value); $("scrub").value = (t - FADE) / LOOP * 1000; }
+  const pose = mode === "sea" ? loopPose(t) : {
+    x: +$("mx").value, y: +$("my").value, z: +$("mz").value,
+    rx: -(+$("mp").value) * Math.PI / 180, ry: +$("mr").value * Math.PI / 180, clamped: false };
+  const sol = ik(pose) || lastSol;
+  if (started && sol) {
+    lastSol = sol;
+    const R = sol.R, A = sol.A;
+    platGroup.matrix.set(R[0][0], R[0][1], R[0][2], A[0], R[1][0], R[1][1], R[1][2], A[1], R[2][0], R[2][1], R[2][2], A[2], 0, 0, 0, 1);
+    platGroup.matrixWorldNeedsUpdate = true;
+    sol.legs.forEach((q, i) => {
+      const o = legObjs[i];
+      o.pivot.rotation.y = q.th;
+      const e = sub(q.Q, q.H), u = sc(e, 1 / Math.hypot(...e));
+      setBetween(o.rod, q.H, q.Q);
+      setBetween(o.b1, add(q.H, sc(u, 4)), add(q.H, sc(u, 16)));
+      setBetween(o.b2, add(q.Q, sc(u, -4)), add(q.Q, sc(u, -16)));
+      // rod-end eyes: ring axis along the bolt (leg tangent at the arm, rotated tangent at the platform)
+      const mArm = new THREE.Vector3(...q.m), mPl = new THREE.Vector3(...mv(R, q.m));
+      const Z = new THREE.Vector3(0, 0, 1);
+      o.e1.position.set(...q.H); o.e1.quaternion.setFromUnitVectors(Z, mArm);
+      o.e2.position.set(...q.Q); o.e2.quaternion.setFromUnitVectors(Z, mPl);
+      const deg = q.th * 180 / Math.PI;
+      rows[i].dot.style.left = (50 + Math.max(-90, Math.min(90, deg)) / 90 * 50) + "%";
+      rows[i].dot.classList.toggle("hot", Math.abs(deg) > LIMIT);
+      rows[i].val.textContent = fmt(deg) + "°";
+    });
+    const lamp = hullGroup.userData.lamp; if (lamp) lamp.visible = (now / 1000) % 4 < 0.35;
+  }
+  const roll = pose.ry * 180 / Math.PI, pitch = -pose.rx * 180 / Math.PI;
+  $("pH").textContent = fmt(pose.z); $("pE").textContent = fmt(pose.x); $("pN").textContent = fmt(pose.y);
+  $("pR").textContent = fmt(roll); $("pP").textContent = fmt(pitch); $("pT").textContent = Math.hypot(roll, pitch).toFixed(1);
+  $("pH").style.color = pose.clamped ? "var(--warn)" : "";
+  hist.push(pose.z); if (hist.length > 900) hist.shift();
+  if (mode === "sea") { const s = Math.floor(t - FADE); $("clock").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")} / ${Math.floor(LOOP / 60)}:${String(Math.floor(LOOP % 60)).padStart(2, "0")}`; }
+  else $("clock").textContent = "manual";
+  drawSpark();
+  controls.update(); renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

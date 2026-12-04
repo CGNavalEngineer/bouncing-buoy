@@ -59,6 +59,14 @@ Files were uploaded flat (the web uploader cannot create folders). Run `bash org
 ## Log
 Newest first.
 
+### 2026-12-04 - work Claude: GitHub Pages site (viewer + BBD2 model render)
+**Added:** `docs/` (static site) and `.github/workflows/pages.yml`.
+- `docs/model.html`: BBD2 rendered from the real CAD (`docs/models/*.stl`, exported by `docs/build_model_assets.py` from `bbd2_cad.py` / `cad.py`) and animated by a JS port of `ik()`; shows the six servo angles against the +/-60 clamp, a manual-pose mode, and a ghost/hidden skirt and sea plate. Mapping matches `stream_to_model.py`: heave and drift 1:140, tilt = atan(-a_h/g) x 4, clamped to the checked envelope (heave 20, drift 22, tilt 10).
+- `docs/viewer.html`: copy of the root `index.html` plus a nav bar. `docs/index.html`: landing page.
+- Workflow: on push to `main`, every 30 min, and on demand, runs `fetch_buoy.py --out docs/buoy_data.js` and deploys `docs/` to Pages (record not committed).
+**Andy to do:** Settings -> Pages -> Source: GitHub Actions. The repo is private, so Pages needs GitHub Pro or a public repo. See `docs/README.md`.
+**Note:** if the BBD2 leg geometry changes, re-run `docs/build_model_assets.py` and update the constants in `model.html`.
+
 ### 2026-11-05 - work Claude: MG92B horn height measured
 **Measured (Andy):** printed `bbd2_00_fit_test_servo_seat`; the top of the MG92B output spline sits flush with the top datum step (1 notch), so `tab_to_horn` = **13.5** (the same as the MG90S; the 14.75 estimate was 1.25 high).
 

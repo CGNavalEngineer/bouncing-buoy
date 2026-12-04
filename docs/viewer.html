@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bouncing Buoy</title>
+<style>
+  :root {
+    --bg: #0b1420; --panel: #111d2c; --line: #1f3147; --text: #dce6f2; --muted: #8aa0b8;
+    --buoy: #ffb020; --accent: #4fc3f7; --warn: #ff7a59; --ok: #6fd3a0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; padding: 14px 16px 8px; }
+  h1 { font-size: 18px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.live { color: var(--ok); border-color: #2c5a45; }
+  .badge.demo { color: var(--warn); border-color: #5a3a2c; }
+  .sub { color: var(--muted); font-size: 12px; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 13px; margin-right: 12px; }
+  nav a:hover, nav a.on { color: var(--accent); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; padding: 0 16px 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  #view { position: relative; height: 62vh; min-height: 340px; overflow: hidden; }
+  #view canvas { display: block; }
+  #readout { position: absolute; left: 12px; top: 10px; font: 12px/1.5 ui-monospace, Menlo, monospace;
+    color: var(--muted); pointer-events: none; }
+  #readout b { color: var(--text); font-weight: 600; }
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  .side .card { padding: 12px 14px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .stat .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 11px; color: var(--muted); }
+  .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .row label { flex: 0 0 auto; color: var(--muted); font-size: 12px; min-width: 78px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  select, button { background: #172739; color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+    padding: 5px 10px; font: inherit; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--accent); }
+  .hw td { padding: 3px 0; font-variant-numeric: tabular-nums; }
+  .hw td:first-child { color: var(--muted); font-size: 12px; padding-right: 8px; }
+  .hw td:last-child { text-align: right; font-weight: 600; }
+  .note { font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .bottom { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; }
+  .chart { padding: 10px 12px; }
+  .chart canvas { width: 100%; display: block; }
+  #controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; grid-column: 1 / -1; }
+  #controls input[type=range] { min-width: 160px; }
+  #clock { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); min-width: 110px; }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; }
+    .bottom { grid-template-columns: 1fr; }
+    #view { height: 50vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bouncing Buoy</h1>
+  <nav><a href="index.html">Home</a><a class="on" href="viewer.html">Buoy viewer</a><a href="model.html">Physical model</a></nav>
+  <span id="srcBadge" class="badge"></span>
+  <span id="srcText" class="sub"></span>
+</header>
+
+<main>
+  <div class="card" id="view"><div id="readout"></div></div>
+
+  <div class="side">
+    <div class="card">
+      <h2>Sea state (this record)</h2>
+      <div class="stats">
+        <div class="stat"><div class="v" id="sHs">–</div><div class="k">Significant height Hs</div></div>
+        <div class="stat"><div class="v" id="sTz">–</div><div class="k">Mean wave period Tz</div></div>
+        <div class="stat"><div class="v" id="sRange">–</div><div class="k">Total heave travel</div></div>
+        <div class="stat"><div class="v" id="sHoriz">–</div><div class="k">Max drift from centre</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Office model check</h2>
+      <div class="row"><label>Scale 1 :</label><input id="scale" type="range" min="5" max="100" step="1" value="20"><span id="scaleV" style="min-width:28px;text-align:right">20</span></div>
+      <table class="hw" style="width:100%;border-collapse:collapse">
+        <tr><td>Vertical travel</td><td id="hTravel">–</td></tr>
+        <tr><td>Horizontal travel</td><td id="hHoriz">–</td></tr>
+        <tr><td>Peak vertical speed</td><td id="hVel">–</td></tr>
+        <tr><td>Peak vertical accel</td><td id="hAcc">–</td></tr>
+      </table>
+      <div class="note">Uses the playback speed below. Shrinking distance by 1:N divides speed and acceleration by N; playing back k× faster multiplies speed by k and acceleration by k². This is the budget your motors would need.</div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="card chart"><h2>Heave (up / down), last 2 minutes</h2><canvas id="heave" height="220"></canvas></div>
+    <div class="card chart"><h2>Top-down track</h2><canvas id="track" height="220"></canvas></div>
+  </div>
+
+  <div class="card" id="controls">
+    <button id="play">Pause</button>
+    <label class="sub">Speed
+      <select id="speed"><option>0.5</option><option selected>1</option><option>2</option><option>4</option><option>8</option></select>×
+    </label>
+    <label class="sub">Exaggerate
+      <select id="exag"><option selected>1</option><option>2</option><option>3</option></select>×
+    </label>
+    <label class="sub">Smoothing
+      <select id="smooth"><option value="1">Off</option><option value="3" selected>Light</option><option value="5">Medium</option><option value="7">Heavy</option></select>
+    </label>
+    <label class="sub"><input type="checkbox" id="trail" checked> Trail</label>
+    <input id="scrub" type="range" min="0" max="1000" value="0" style="flex:1">
+    <span id="clock"></span>
+  </div>
+</main>
+
+<script src="buoy_data.js" onerror="window.BUOY_DATA=null"></script>
+<!-- three.js r128 is bundled in lib/ so this runs offline (e.g. on an office display) -->
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>
+// ---------------------------------------------------------------- data
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+// Synthetic sea used only when buoy_data.js is missing: a JONSWAP spectrum,
+// summed as ~80 random-phase wave components. Each component moves a water
+// particle in a circular orbit, so the buoy gets realistic x/y/z together.
+function syntheticSea() {
+  const Hs = 2.6, Tp = 11, gamma = 3.3, mainDir = 290 * Math.PI / 180, rate = 1.28, secs = 1800;
+  const r = rng(42), comps = [], fp = 1 / Tp, f0 = 0.04, f1 = 0.30, N = 80, df = (f1 - f0) / N;
+  let m0 = 0;
+  for (let i = 0; i < N; i++) {
+    const f = f0 + (i + r()) * df, s = f <= fp ? 0.07 : 0.09;
+    const S = Math.pow(f, -5) * Math.exp(-1.25 * Math.pow(fp / f, 4)) *
+              Math.pow(gamma, Math.exp(-Math.pow(f - fp, 2) / (2 * s * s * fp * fp)));
+    comps.push({ f, S, ph: r() * 2 * Math.PI, dir: mainDir + (r() - 0.5) * 1.0 });
+    m0 += S * df;
+  }
+  const k = (Hs / 4) ** 2 / m0;   // normalise so 4*sqrt(m0) = Hs
+  comps.forEach(c => c.a = Math.sqrt(2 * c.S * k * df));
+  const x = [], y = [], z = [];
+  for (let n = 0; n < secs * rate; n++) {
+    const t = n / rate; let X = 0, Y = 0, Z = 0;
+    for (const c of comps) {
+      const p = 2 * Math.PI * c.f * t + c.ph;
+      Z += c.a * Math.cos(p);
+      const h = c.a * Math.sin(p);         // horizontal orbit along travel direction
+      X += h * Math.cos(c.dir); Y += h * Math.sin(c.dir);
+    }
+    x.push(X); y.push(Y); z.push(Z);
+  }
+  return { source: "synthetic", name: "Synthetic North Pacific swell (Hs 2.6 m, Tp 11 s)",
+           t0: Date.now() / 1000 - secs, rate, x, y, z };
+}
+
+const D = window.BUOY_DATA || syntheticSea();
+const live = D.source !== "synthetic";
+const N = D.z.length, RATE = D.rate, DUR = N / RATE;
+document.getElementById("srcBadge").textContent = live ? "CDIP " + D.station : "Synthetic demo";
+document.getElementById("srcBadge").className = "badge " + (live ? "live" : "demo");
+document.getElementById("srcText").textContent = live
+  ? `${D.name} · ${new Date(D.t0 * 1000).toLocaleString()} · ${(DUR / 60).toFixed(0)} min @ ${RATE} Hz`
+  : "No buoy record loaded: playing a synthetic sea.";
+
+// ---------------------------------------------------------------- stats
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const zm = mean(D.z), xm = mean(D.x), ym = mean(D.y);
+const Z = D.z.map(v => v - zm), X = D.x.map(v => v - xm), Y = D.y.map(v => v - ym);
+const Hs = 4 * Math.sqrt(mean(Z.map(v => v * v)));
+let ups = 0; for (let i = 1; i < N; i++) if (Z[i - 1] < 0 && Z[i] >= 0) ups++;
+const Tz = ups ? DUR / ups : 0;
+const zMin = Math.min(...Z), zMax = Math.max(...Z);
+let hMax = 0; for (let i = 0; i < N; i++) hMax = Math.max(hMax, Math.hypot(X[i], Y[i]));
+// velocity/accel by central differences on a lightly smoothed heave signal
+const Zs = Z.map((_, i) => { let s = 0, c = 0; for (let j = -2; j <= 2; j++) { const v = Z[i + j]; if (v !== undefined) { s += v; c++; } } return s / c; });
+let vMax = 0, aMax = 0;
+for (let i = 1; i < N - 1; i++) {
+  vMax = Math.max(vMax, Math.abs((Zs[i + 1] - Zs[i - 1]) * RATE / 2));
+  aMax = Math.max(aMax, Math.abs((Zs[i + 1] - 2 * Zs[i] + Zs[i - 1]) * RATE * RATE));
+}
+const $ = id => document.getElementById(id);
+$("sHs").textContent = Hs.toFixed(2) + " m";
+$("sTz").textContent = Tz.toFixed(1) + " s";
+$("sRange").textContent = (zMax - zMin).toFixed(2) + " m";
+$("sHoriz").textContent = hMax.toFixed(2) + " m";
+
+function updateHardware() {
+  const n = +$("scale").value, k = +$("speed").value;
+  $("scaleV").textContent = n;
+  $("hTravel").textContent = ((zMax - zMin) / n * 100).toFixed(1) + " cm";
+  $("hHoriz").textContent = (2 * hMax / n * 100).toFixed(1) + " cm";
+  $("hVel").textContent = (vMax / n * k * 100).toFixed(1) + " cm/s";
+  const acc = aMax / n * k * k;
+  $("hAcc").textContent = acc.toFixed(2) + " m/s²" + (acc > 2 ? "  ⚠" : "");
+}
+["scale", "speed"].forEach(id => $(id).addEventListener("input", updateHardware));
+updateHardware();
+
+// ---------------------------------------------------------------- smooth playback
+// The buoy reports ~1.28 samples/s. Joining them with straight lines makes the
+// motion kink at every sample, so we use a Catmull-Rom curve (smooth velocity),
+// an optional light low-pass filter, and a crossfade so the loop has no jump.
+const SM = new Map();                       // raw array -> display (smoothed) array
+function smoothArr(a, n) {                  // triangular moving average, n samples wide
+  if (n <= 1) return a.slice();
+  const h = (n - 1) / 2, out = new Array(a.length);
+  for (let i = 0; i < a.length; i++) {
+    let s = 0, w = 0;
+    for (let j = -h; j <= h; j++) { const k = i + j; if (k < 0 || k >= a.length) continue; const wt = h + 1 - Math.abs(j); s += a[k] * wt; w += wt; }
+    out[i] = s / w;
+  }
+  return out;
+}
+function applySmooth() { const n = +$("smooth").value; for (const a of [X, Y, Z]) SM.set(a, smoothArr(a, n)); }
+$("smooth").addEventListener("change", applySmooth); applySmooth();
+
+function cr(a, f) {                          // Catmull-Rom at fractional sample f
+  const i = Math.floor(f), u = f - i, g = k => a[Math.max(0, Math.min(N - 1, k))];
+  const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+  return 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u);
+}
+const FADE = Math.min(20, DUR * 0.1), LOOP = DUR - FADE;   // seconds
+function at(arr, t) {
+  const a = SM.get(arr) || arr;
+  t = ((t % LOOP) + LOOP) % LOOP;
+  const v = cr(a, t * RATE);
+  if (t >= FADE) return v;
+  const w = t / FADE, s = w * w * (3 - 2 * w);              // ease the loop seam
+  return s * v + (1 - s) * cr(a, (t + LOOP) * RATE);
+}
+
+// ---------------------------------------------------------------- 3D scene
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1420);
+scene.fog = new THREE.Fog(0x0b1420, 18, 45);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+// frame the camera to this record's motion envelope
+const reach = Math.max(5, hMax, -zMin, zMax);
+camera.position.set(1.5 * reach, 1.0 * reach, 2.0 * reach);
+scene.fog.near = 6 * reach; scene.fog.far = 14 * reach;
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.2, 0); controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x0b1420, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(5, 10, 4); scene.add(sun);
+
+// mean-sea-level reference grid (the buoy's rest position is the centre)
+const grid = new THREE.GridHelper(30, 30, 0x2a4766, 0x16263a); scene.add(grid);
+const ring = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.6, 72), new THREE.MeshBasicMaterial({ color: 0x2a4766, side: THREE.DoubleSide }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = 0.001; scene.add(ring);
+
+// compass labels
+function label(txt, x, z) {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d"); g.fillStyle = "#5f7a96"; g.font = "bold 40px sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 32, 32);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  s.position.set(x, 0.3, z); s.scale.set(0.8, 0.8, 0.8); scene.add(s);
+}
+const L = Math.min(14, Math.max(6, 1.3 * Math.max(2.5, hMax)));
+label("N", 0, -L); label("S", 0, L); label("E", L, 0); label("W", -L, 0);
+
+// the buoy: a 3 m discus weather buoy (the classic yellow ocean-buoy type),
+// with a tripod tower, solar panels, anemometers, a flashing light and the
+// an optional logo on the hull (set window.HULL_LOGO to an image URL). Origin = waterline at the hull's centre.
+const buoy = new THREE.Group();
+const YELLOW = 0xf2b705, NAVY = 0x00245d;
+const mat = {
+  hull: new THREE.MeshStandardMaterial({ color: YELLOW, roughness: 0.55, metalness: 0.05 }),
+  deck: new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.8 }),
+  rail: new THREE.MeshStandardMaterial({ color: 0x1b1f24, roughness: 0.9 }),
+  metal: new THREE.MeshStandardMaterial({ color: 0xc9d1da, roughness: 0.35, metalness: 0.7 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.6, metalness: 0.3 }),
+  solar: new THREE.MeshStandardMaterial({ color: 0x14244a, roughness: 0.25, metalness: 0.4 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.5 }),
+};
+const add = (geo, m, x = 0, y = 0, z = 0, parent = buoy) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
+
+// hull: flat discus, ~3 m across, rounded underside, rub rail, deck
+const R = 1.5;
+add(new THREE.CylinderGeometry(R, R * 0.93, 0.75, 72), mat.hull, 0, 0.05);
+const belly = add(new THREE.SphereGeometry(R * 0.93, 48, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat.hull, 0, -0.32);
+belly.scale.y = 0.28;
+const rub = add(new THREE.TorusGeometry(R + 0.02, 0.07, 10, 72), mat.rail, 0, 0.36); rub.rotation.x = Math.PI / 2;
+add(new THREE.CylinderGeometry(R - 0.05, R, 0.08, 72), mat.deck, 0, 0.46);
+add(new THREE.CylinderGeometry(0.45, 0.5, 0.35, 24), mat.white, 0, 0.66);      // electronics well / hatch
+
+// logo band wrapped on the hull side: logo on two faces, station id between
+const band = add(new THREE.CylinderGeometry(R + 0.006, R * 0.965 + 0.006, 0.5, 96, 1, true),
+  new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.55, depthWrite: false }), 0, 0.06);
+function paintBand(logoImg) {
+  const c = document.createElement("canvas"); c.width = 4096; c.height = 256;
+  const g = c.getContext("2d");
+  if (logoImg) {
+    const h = 132, w = h * logoImg.width / logoImg.height;
+    for (const cx of [512, 2560]) g.drawImage(logoImg, cx - w / 2, (256 - h) / 2, w, h);
+  }
+  g.fillStyle = "#00245D"; g.font = "bold 120px Arial, Helvetica, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  const id = (D.source === "synthetic" ? "DEMO" : String(D.station));
+  for (const cx of [1536, 3584]) g.fillText(id, cx, 132);
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  band.material.map = tex; band.material.needsUpdate = true;
+}
+paintBand(null);
+if (window.HULL_LOGO) { const img = new Image(); img.onload = () => paintBand(img); img.src = window.HULL_LOGO; }
+
+// tripod tower: three legs from the deck meeting under a top platform
+const tower = new THREE.Group(); tower.position.y = 0.5; buoy.add(tower);
+const TOP = 3.0, legR = 0.95;
+function strut(a, b, r, m) {
+  const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+  const o = add(new THREE.CylinderGeometry(r, r, len, 10), m, 0, 0, 0, tower);
+  o.position.copy(a).addScaledVector(d, 0.5);
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return o;
+}
+const feet = [0, 1, 2].map(k => { const a = k * 2 * Math.PI / 3 + Math.PI / 6; return new THREE.Vector3(Math.cos(a) * legR, 0, Math.sin(a) * legR); });
+const head = new THREE.Vector3(0, TOP, 0);
+feet.forEach(f => strut(f, new THREE.Vector3(f.x * 0.18, TOP, f.z * 0.18), 0.045, mat.metal));
+for (const hgt of [0.9, 1.9]) {                        // horizontal braces
+  const s = 1 - hgt / TOP * 0.82;
+  feet.forEach((f, k) => { const g2 = feet[(k + 1) % 3]; strut(new THREE.Vector3(f.x * s, hgt, f.z * s), new THREE.Vector3(g2.x * s, hgt, g2.z * s), 0.022, mat.metal); });
+}
+// solar panels on the three faces of the tower
+feet.forEach((f, k) => {
+  const g2 = feet[(k + 1) % 3], mid = new THREE.Vector3().addVectors(f, g2).multiplyScalar(0.5);
+  const p = add(new THREE.BoxGeometry(0.62, 0.62, 0.03), mat.solar, 0, 0, 0, tower);
+  const s = 1 - 1.4 / TOP * 0.82;
+  p.position.set(mid.x * s * 1.03, 1.4, mid.z * s * 1.03);
+  p.lookAt(new THREE.Vector3(mid.x * 4, 1.4 + 0.6, mid.z * 4));   // tilted slightly skyward
+});
+// top platform, cross-arm, two anemometers, light, antennas, radar reflector
+add(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 24), mat.dark, 0, TOP, 0, tower);
+const arm = add(new THREE.BoxGeometry(1.5, 0.05, 0.05), mat.metal, 0, TOP + 0.35, 0, tower);
+strut(new THREE.Vector3(0, TOP, 0), new THREE.Vector3(0, TOP + 0.35, 0), 0.03, mat.metal);
+const props = [];
+for (const sx of [-0.72, 0.72]) {
+  strut(new THREE.Vector3(sx, TOP + 0.35, 0), new THREE.Vector3(sx, TOP + 0.6, 0), 0.018, mat.metal);
+  const body = add(new THREE.CylinderGeometry(0.035, 0.035, 0.28, 10), mat.white, sx, TOP + 0.62, 0, tower);
+  body.rotation.z = Math.PI / 2;
+  const fin = add(new THREE.BoxGeometry(0.01, 0.12, 0.12), mat.white, sx - 0.16, TOP + 0.62, 0, tower);
+  const prop = new THREE.Group(); prop.position.set(sx + 0.16, TOP + 0.62, 0); tower.add(prop);
+  for (let k = 0; k < 4; k++) { const b = add(new THREE.BoxGeometry(0.01, 0.16, 0.035), mat.dark, 0, 0, 0, prop); b.rotation.x = k * Math.PI / 2; b.translateY(0.08); }
+  props.push(prop);
+}
+add(new THREE.CylinderGeometry(0.008, 0.008, 1.0), mat.dark, -0.2, TOP + 0.55, 0.15, tower);   // whip antennas
+add(new THREE.CylinderGeometry(0.008, 0.008, 0.8), mat.dark, 0.2, TOP + 0.45, -0.15, tower);
+const refl = add(new THREE.OctahedronGeometry(0.16), mat.metal, 0, TOP + 0.95, 0, tower);    // radar reflector
+add(new THREE.CylinderGeometry(0.06, 0.07, 0.14, 16), mat.dark, 0, TOP + 0.13, 0, tower);   // lantern base
+const lamp = add(new THREE.SphereGeometry(0.075, 16, 10),
+  new THREE.MeshBasicMaterial({ color: 0xffd34d }), 0, TOP + 0.25, 0, tower);
+const glow = new THREE.PointLight(0xffc640, 0, 6); glow.position.copy(lamp.position); tower.add(glow);
+
+// bridle and mooring line underneath
+const bridleY = -0.9;
+for (const f of feet) strut(new THREE.Vector3(f.x * 0.9, -0.15 - 0.5, f.z * 0.9), new THREE.Vector3(0, bridleY - 0.5, 0), 0.02, mat.dark);
+const mooringGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const mooring = new THREE.Line(mooringGeo, new THREE.LineBasicMaterial({ color: 0x5f7a96, transparent: true, opacity: 0.6 }));
+scene.add(mooring);
+
+scene.add(buoy);
+
+// per-frame details: spinning anemometers, flashing light, slack mooring line
+function animateBuoy(nowMs, dt) {
+  props.forEach((p, i) => p.rotation.x += dt * (9 + i));
+  const on = (nowMs / 1000) % 4 < 0.5;                     // one flash every 4 s
+  lamp.material.color.setHex(on ? 0xfff2b0 : 0x6b5a1e);
+  glow.intensity = on ? 1.6 : 0;
+  const bottom = buoy.localToWorld(new THREE.Vector3(0, bridleY - 0.5, 0));
+  const anchor = new THREE.Vector3(0, -12, 0);
+  mooringGeo.attributes.position.setXYZ(0, bottom.x, bottom.y, bottom.z);
+  mooringGeo.attributes.position.setXYZ(1, anchor.x, anchor.y, anchor.z);
+  mooringGeo.attributes.position.needsUpdate = true;
+}
+
+// shadow dot + drop line give depth cues for "floating in space"
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48),
+  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.002; scene.add(shadow);
+const dropGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const drop = new THREE.Line(dropGeo, new THREE.LineBasicMaterial({ color: 0x4fc3f7, transparent: true, opacity: 0.5 }));
+scene.add(drop);
+
+// trail of the last 45 seconds
+const TRAIL = Math.round(45 * RATE * 2);
+const trailPos = new Float32Array(TRAIL * 3), trailCol = new Float32Array(TRAIL * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+trailGeo.setAttribute("color", new THREE.BufferAttribute(trailCol, 3));
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ vertexColors: true }));
+scene.add(trail);
+
+// data axes -> three.js axes: east(+y) -> +X, north(+x) -> -Z, up(+z) -> +Y
+const toScene = (t, e) => new THREE.Vector3(at(Y, t) * e, at(Z, t) * e, -at(X, t) * e);
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener("resize", () => { resize(); sizeCharts(); }); resize();
+
+// ---------------------------------------------------------------- 2D charts
+const heaveC = $("heave"), trackC = $("track");
+function sizeCharts() {
+  for (const c of [heaveC, trackC]) {
+    const w = c.clientWidth, h = +c.getAttribute("height");
+    c.width = w * devicePixelRatio; c.height = h * devicePixelRatio; c.style.height = h + "px";
+  }
+}
+sizeCharts();
+
+function drawHeave(t) {
+  const g = heaveC.getContext("2d"), W = heaveC.width, H = heaveC.height, d = devicePixelRatio;
+  g.clearRect(0, 0, W, H);
+  const win = 120, t0 = t - win * 0.9, amp = Math.max(Math.abs(zMin), Math.abs(zMax)) * 1.1;
+  const pad = 44 * d, xs = s => pad + (s - t0) / win * (W - pad), ys = v => H / 2 - v / amp * (H / 2 - 8 * d);
+  g.font = `${10 * d}px -apple-system, sans-serif`; g.fillStyle = "#8aa0b8"; g.textAlign = "right";
+  g.strokeStyle = "#1f3147"; g.lineWidth = d;
+  for (const v of [-Hs / 2, 0, Hs / 2]) {
+    g.setLineDash(v ? [4 * d, 4 * d] : []); g.beginPath(); g.moveTo(pad, ys(v)); g.lineTo(W, ys(v)); g.stroke();
+    g.fillText((v > 0 ? "+" : "") + v.toFixed(1) + " m", pad - 4 * d, ys(v) + 3 * d);
+  }
+  g.setLineDash([]);
+  g.strokeStyle = "#4fc3f7"; g.lineWidth = 1.5 * d; g.beginPath();
+  for (let s = t0, first = true; s <= t0 + win; s += 0.25, first = false) {
+    const px = xs(s), py = ys(at(Z, s)); first ? g.moveTo(px, py) : g.lineTo(px, py);
+  }
+  g.stroke();
+  g.strokeStyle = "#ffb020"; g.beginPath(); g.moveTo(xs(t), 0); g.lineTo(xs(t), H); g.stroke();
+  g.fillStyle = "#ffb020"; g.beginPath(); g.arc(xs(t), ys(at(Z, t)), 4 * d, 0, 7); g.fill();
+}
+
+function drawTrack(t) {
+  const g = trackC.getContext("2d"), W = trackC.width, H = trackC.height, d = devicePixelRatio;
+  g.clearRect(0, 0, W, H);
+  const R = hMax * 1.15 || 1, s = Math.min(W, H) / 2 / R, cx = W / 2, cy = H / 2;
+  const P = i => [cx + Y[i] * s, cy - X[i] * s];   // east right, north up
+  g.strokeStyle = "#1f3147"; g.lineWidth = d;
+  g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, H); g.moveTo(0, cy); g.lineTo(W, cy); g.stroke();
+  g.fillStyle = "#5f7a96"; g.font = `${10 * d}px -apple-system, sans-serif`; g.textAlign = "center";
+  g.fillText("N", cx, 11 * d); g.fillText(`±${R.toFixed(1)} m`, W - 24 * d, H - 6 * d);
+  g.strokeStyle = "rgba(79,195,247,.15)"; g.beginPath();
+  for (let i = 0; i < N; i += 2) { const [px, py] = P(i); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+  const i1 = Math.floor(t * RATE), i0 = Math.max(0, i1 - Math.round(30 * RATE));
+  g.strokeStyle = "#4fc3f7"; g.lineWidth = 1.5 * d; g.beginPath();
+  for (let i = i0; i <= i1; i++) { const [px, py] = P(i); i === i0 ? g.moveTo(px, py) : g.lineTo(px, py); } g.stroke();
+  const [bx, by] = [cx + at(Y, t) * s, cy - at(X, t) * s];
+  g.fillStyle = "#ffb020"; g.beginPath(); g.arc(bx, by, 5 * d, 0, 7); g.fill();
+}
+
+// ---------------------------------------------------------------- playback loop
+let t = 0, playing = true, last = performance.now(), scrubbing = false;
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; };
+const scrub = $("scrub");
+scrub.addEventListener("input", () => { scrubbing = true; t = scrub.value / 1000 * LOOP; });
+scrub.addEventListener("change", () => { scrubbing = false; });
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing && !scrubbing) t = (t + dt * +$("speed").value) % LOOP;
+  const e = +$("exag").value;
+  const p = toScene(t, e);
+  buoy.position.copy(p);
+  // tilt the buoy along its horizontal velocity, purely a visual cue
+  const v = toScene(t + 0.6, e).sub(toScene(t - 0.6, e));
+  const ease = 1 - Math.exp(-dt * 2.5);
+  buoy.rotation.z += (THREE.MathUtils.clamp(-v.x * 0.35, -0.3, 0.3) - buoy.rotation.z) * ease;
+  buoy.rotation.x += (THREE.MathUtils.clamp(v.z * 0.35, -0.3, 0.3) - buoy.rotation.x) * ease;
+  shadow.position.set(p.x, 0.002, p.z);
+  dropGeo.attributes.position.setXYZ(0, p.x, 0, p.z); dropGeo.attributes.position.setXYZ(1, p.x, p.y, p.z);
+  dropGeo.attributes.position.needsUpdate = true;
+
+  trail.visible = $("trail").checked;
+  if (trail.visible) {
+    for (let k = 0; k < TRAIL; k++) {
+      const s = Math.max(0, t - (TRAIL - 1 - k) / (RATE * 2)), q = toScene(s, e), a = k / TRAIL;
+      trailPos.set([q.x, q.y, q.z], k * 3);
+      trailCol.set([0.04 + 0.27 * a, 0.08 + 0.68 * a, 0.13 + 0.84 * a], k * 3);
+    }
+    trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true;
+  }
+
+  $("readout").innerHTML =
+    `heave <b>${(at(Z, t)).toFixed(2)} m</b><br>north <b>${at(X, t).toFixed(2)} m</b> · east <b>${at(Y, t).toFixed(2)} m</b>` +
+    (e > 1 ? `<br><span style="color:#ff7a59">motion exaggerated ${e}×</span>` : "");
+  if (!scrubbing) scrub.value = t / LOOP * 1000;
+  const clock = new Date((D.t0 + t) * 1000);
+  $("clock").textContent = `${fmt(t)} / ${fmt(LOOP)}  ·  ${clock.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+
+  animateBuoy(now, dt);
+  controls.update(); renderer.render(scene, camera);
+  drawHeave(t); drawTrack(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
